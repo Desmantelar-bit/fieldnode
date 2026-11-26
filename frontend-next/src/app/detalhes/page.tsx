@@ -20,6 +20,7 @@ import type { Telemetry } from '@/types/telemetry';
 import { healthService } from '@/services/healthService';
 import type { SaudeMaquina } from '@/schemas/saude';
 import { TrustBadge } from '@/components/TrustBadge';
+import { ModelHealthBadge } from '@/components/ModelHealthBadge';
 
 /** Tom do card de linha por métrica — o mesmo vocabulário de risco que a API usa. */
 const CHART_TONE: Record<MetricKey, 'red' | 'amber' | 'emerald'> = {
@@ -184,7 +185,10 @@ function DetailsPageContent() {
               <h2 className="text-sm font-semibold text-[var(--text-1)]">Confiabilidade da telemetria</h2>
               <p className="mt-1 text-xs text-[var(--text-3)]">Pontuação agregada e condições observadas na leitura mais recente.</p>
             </div>
-            <TrustBadge health={machineHealth} />
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <TrustBadge health={machineHealth} />
+              <ModelHealthBadge health={machineHealth} />
+            </div>
           </section>
 
           <section aria-labelledby="can-modules-title" className="space-y-3">

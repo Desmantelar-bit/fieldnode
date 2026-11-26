@@ -13,5 +13,10 @@ export const SaudeMaquinaSchema = z.object({
     peso: z.number().nullable(),
     detalhe: z.string(),
   })).default([]),
+  model_health: z.object({
+    inference_state: z.enum(['modelo_ok', 'modelo_ausente', 'modelo_invalido', 'dados_insuficientes']),
+    active_model: z.object({ id: z.string().nullable(), version: z.string().nullable() }).nullable(),
+    fallback_seal: z.string().nullable(),
+  }).passthrough().optional(),
 });
 export type SaudeMaquina = z.infer<typeof SaudeMaquinaSchema>;

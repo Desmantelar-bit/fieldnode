@@ -6,6 +6,7 @@ FRONTEND_URL="${FIELDNODE_PREFLIGHT_FRONTEND_URL:-http://127.0.0.1:3000}"
 LOCAL_URL="${FIELDNODE_PREFLIGHT_LOCAL_URL:-$FRONTEND_URL}"
 LOCAL_HOSTNAME="${FIELDNODE_PREFLIGHT_LOCAL_HOSTNAME:-}"
 UPLINK_URL="${FIELDNODE_PREFLIGHT_UPLINK_URL:-}"
+CERT_WARN_DAYS="${FIELDNODE_PREFLIGHT_CERT_WARN_DAYS:-30}"
 failures=0
 ok() { printf '[OK]   %s\n' "$1"; }
 warn() { printf '[WARN] %s\n' "$1"; }
@@ -54,6 +55,18 @@ case "$LOCAL_URL" in
   http://*) warn 'acesso local está em HTTP; isto não comprova HTTPS local' ;;
   *) fail "URL local inválida: $LOCAL_URL" ;;
 esac
+if [[ "$LOCAL_URL" == https://* ]]; then
+  warn 'contexto seguro, Service Worker e Web Bluetooth exigem verificação no navegador/celular; este shell preflight não os declara'
+fi
+if [[ "$LOCAL_URL" == https://* && -n "${FIELDNODE_PREFLIGHT_CERT_HOST:-}" && -n "${FIELDNODE_PREFLIGHT_CERT_PORT:-}" ]]; then
+  if command -v openssl >/dev/null 2>&1 && openssl s_client -connect "${FIELDNODE_PREFLIGHT_CERT_HOST}:${FIELDNODE_PREFLIGHT_CERT_PORT}" -servername "${FIELDNODE_PREFLIGHT_CERT_HOST}" </dev/null 2>/dev/null | openssl x509 -noout -checkend "$((CERT_WARN_DAYS * 86400))" >/dev/null 2>&1; then
+    ok "certificado TLS válido por pelo menos ${CERT_WARN_DAYS} dias"
+  else
+    fail "certificado TLS ausente, inválido ou próximo da expiração"
+  fi
+elif [[ "$LOCAL_URL" == https://* ]]; then
+  warn 'configure FIELDNODE_PREFLIGHT_CERT_HOST e FIELDNODE_PREFLIGHT_CERT_PORT para validar a validade do certificado'
+fi
 if [ -n "$UPLINK_URL" ]; then
   if curl --fail --silent --show-error --max-time 5 "$UPLINK_URL" >/dev/null; then ok 'destino de uplink respondeu'; else warn 'destino de uplink não respondeu; continuidade local ainda pode ser demonstrada'; fi
 else

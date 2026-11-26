@@ -13,6 +13,8 @@ from api_tcc.api.views_prescricoes_legadas import LegacyDecisionView, LegacyDeci
 from api_tcc.api.views_decision_action import DecisionActionView
 from api_tcc.api.views_health import HealthView, LiveHealthView, ReadyHealthView
 from api_tcc.api.views_sync import DeliveryReportView
+from api_tcc.api.views_replication import ReplicationPushView, ReplicationPullView
+from api_tcc.api.views_time import LocalTimeView
 from api_tcc.api.views_dlq import DeadLetterEntryListView
 from api_tcc.api.views_events import EventListView, EventDetailView, EventHeatmapView
 from api_tcc.api.views_decisions import DecisionListView
@@ -64,6 +66,9 @@ urlpatterns = [
     path("health/live", LiveHealthView.as_view(), name="api-health-live"),
     path("health/ready", ReadyHealthView.as_view(), name="api-health-ready"),
     path("sync/report/", DeliveryReportView.as_view(), name="sync-delivery-report"),
+    path("replication/push", ReplicationPushView.as_view(), name="replication-push"),
+    path("replication/pull", ReplicationPullView.as_view(), name="replication-pull"),
+    path("time", LocalTimeView.as_view(), name="local-time"),
     path("dlq/", DeadLetterEntryListView.as_view(), name="dlq-list"),
     path("status-mqtt/", StatusMQTTView.as_view(), name="status-mqtt"),
     path("events/", EventListView.as_view(), name="events-list"),

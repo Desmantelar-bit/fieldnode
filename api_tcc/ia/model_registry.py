@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import re
 import hashlib
+import base64
+import json
+import os
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -20,6 +24,14 @@ class ModelArtifactError(RuntimeError):
     """O artefato existe, mas não pôde ser carregado ou não é válido."""
 
 
+class ModelMissing(ModelNotFoundError):
+    """NÃ£o hÃ¡ um pacote ativo no gateway."""
+
+
+class ModelInvalid(ModelArtifactError):
+    """O pacote ativo falhou em validaÃ§Ã£o."""
+
+
 class ModelRegistry:
     _filename_pattern = re.compile(r"^anomaly_(?P<machine>.+)_(?P<timestamp>\d{8}T\d{12}Z)\.pkl$")
 
@@ -28,6 +40,82 @@ class ModelRegistry:
         directory = Path(settings.BASE_DIR) / "media" / "models"
         directory.mkdir(parents=True, exist_ok=True)
         return directory
+
+    @property
+    def active_manifest(self) -> Path:
+        return self.models_dir / "active.json"
+
+    @staticmethod
+    def _signed_payload(meta: dict[str, Any], artifact_hash: str) -> bytes:
+        protected = {key: value for key, value in meta.items() if key != "sig"}
+        protected["artifact_hash"] = artifact_hash
+        return json.dumps(protected, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+    @classmethod
+    def verify_signature(cls, artifact: Path, meta: dict[str, Any], public_key: str | None = None) -> None:
+        """Valida Ed25519 antes de desserializar o artefato."""
+        try:
+            from cryptography.exceptions import InvalidSignature
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        except ImportError as exc:
+            raise ModelInvalid("verificador Ed25519 indisponÃ­vel") from exc
+        key_text = str(public_key or os.environ.get("FIELDNODE_MODEL_PUBLIC_KEY", "")).strip()
+        signature_text = str(meta.get("sig", "")).strip()
+        if not key_text or not signature_text:
+            raise ModelInvalid("assinatura ou chave pÃºblica ausente")
+        artifact_hash = hashlib.sha256(artifact.read_bytes()).hexdigest()
+        if str(meta.get("artifact_hash", "")) != artifact_hash:
+            raise ModelInvalid("hash do artefato divergente")
+        try:
+            key = Ed25519PublicKey.from_public_bytes(base64.b64decode(key_text, validate=True))
+            key.verify(base64.b64decode(signature_text, validate=True), cls._signed_payload(meta, artifact_hash))
+        except (ValueError, TypeError, InvalidSignature) as exc:
+            raise ModelInvalid("assinatura Ed25519 invÃ¡lida") from exc
+
+    def activate(self, model_dir: str | Path, *, public_key: str | None = None) -> tuple[Any, dict[str, Any]]:
+        """Valida e torna ativo um pacote local com troca atÃ´mica do manifesto."""
+        package = Path(model_dir).resolve()
+        root = self.models_dir.resolve()
+        if root not in package.parents or package == root:
+            raise ModelInvalid("pacote fora do diretÃ³rio de modelos")
+        meta_path, artifact = package / "meta.json", package / "model.bin"
+        if not meta_path.is_file() or not artifact.is_file():
+            raise ModelMissing("pacote de modelo incompleto")
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ModelInvalid("meta.json invÃ¡lido") from exc
+        if not isinstance(meta, dict) or not meta.get("model_id") or not meta.get("feature_spec"):
+            raise ModelInvalid("metadados obrigatÃ³rios ausentes")
+        from api_tcc.services.anomaly_detection import FEATURE_SPEC_VERSION
+        if meta["feature_spec"] != FEATURE_SPEC_VERSION:
+            raise ModelInvalid("feature_spec incompatÃ­vel")
+        self.verify_signature(artifact, meta, public_key)
+        try:
+            payload = joblib.load(artifact)
+        except Exception as exc:
+            raise ModelInvalid("artefato nÃ£o pÃ´de ser carregado") from exc
+        if not isinstance(payload, dict) or "model" not in payload:
+            raise ModelInvalid("estrutura do artefato invÃ¡lida")
+        manifest = {"model_dir": str(package), "model_id": meta["model_id"], "version": meta.get("model_version")}
+        fd, temporary = tempfile.mkstemp(dir=self.models_dir, prefix="active-", suffix=".json")
+        os.close(fd)
+        try:
+            Path(temporary).write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+            os.replace(temporary, self.active_manifest)
+        finally:
+            Path(temporary).unlink(missing_ok=True)
+        return payload["model"], meta
+
+    def active(self, *, public_key: str | None = None) -> tuple[Any, dict[str, Any]]:
+        if not self.active_manifest.is_file():
+            raise ModelMissing("nenhum modelo ativo")
+        try:
+            manifest = json.loads(self.active_manifest.read_text(encoding="utf-8"))
+            package = Path(manifest["model_dir"])
+        except (OSError, json.JSONDecodeError, KeyError, TypeError) as exc:
+            raise ModelInvalid("manifesto ativo invÃ¡lido") from exc
+        return self.activate(package, public_key=public_key)
 
     @staticmethod
     def _machine_token(machine_id: str) -> str:

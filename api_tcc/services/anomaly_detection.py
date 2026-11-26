@@ -22,6 +22,7 @@ MINIMUM_TRAINING_READINGS = 100
 CONTAMINATION = 0.05
 RANDOM_STATE = 42
 MODEL_VERSION = "anomalia-v1"
+FEATURE_SPEC_VERSION = "features-v1"
 ANOMALY_THRESHOLD = 0.70
 
 TRAINING_POLICY = {
@@ -209,6 +210,8 @@ def _train_and_persist(machine_id: str, history: np.ndarray, *, regime: str = "t
         "machine_id": str(machine_id),
         "regime": regime,
         "features": list(FEATURES),
+        "feature_spec": FEATURE_SPEC_VERSION,
+        "min_window": 1,
         "random_state": RANDOM_STATE,
         "algoritmo": "IsolationForest",
         "algorithm": "IsolationForest",
@@ -261,6 +264,22 @@ def detect_anomaly(machine_id: str, current_reading: dict) -> AnomalyResult:
         state = REGISTRY.get_or_create(machine_id, regime)
         history = np.asarray(state.features, dtype=float)
         vector = _feature_vector(current_reading, history)
+        # Pacotes distribuÃ­dos usam o runner assinado; artefatos antigos
+        # continuam no caminho legado atÃ© serem reempacotados.
+        if registry.active_manifest.is_file():
+            from api_tcc.ml.runner import infer
+            window = [dict(zip(FEATURES, row)) for row in history.tolist()]
+            window.append(dict(zip(FEATURES, vector)))
+            local = infer(window)
+            return _result(
+                local.is_anomaly,
+                local.score,
+                local.method,
+                None,
+                local.reason or local.seal,
+                model_version=local.model_version,
+                status=local.state,
+            )
         if len(history) < MINIMUM_TRAINING_READINGS:
             return _detect_with_zscore(vector, history)
         if state.model is None:

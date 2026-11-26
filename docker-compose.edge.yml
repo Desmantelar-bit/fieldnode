@@ -68,3 +68,18 @@ services:
       retries: 8
       start_period: 30s
 
+  caddy:
+    image: caddy:2.8-alpine
+    profiles: [edge]
+    restart: unless-stopped
+    depends_on:
+      frontend:
+        condition: service_healthy
+    ports:
+      - "${EDGE_BIND_ADDRESS:-0.0.0.0}:80:80"
+      - "${EDGE_BIND_ADDRESS:-0.0.0.0}:443:443"
+    volumes:
+      - ./deploy/edge/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${FIELDNODE_EDGE_CADDY_DATA_PATH:-/srv/fieldnode/caddy/data}:/data
+      - ${FIELDNODE_EDGE_CADDY_CONFIG_PATH:-/srv/fieldnode/caddy/config}:/config
+

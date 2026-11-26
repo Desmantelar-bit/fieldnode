@@ -21,6 +21,21 @@ class HLC:
     c: int = 0
 
     def now(self) -> tuple[int, int, str]:
+        # O processo pode reiniciar enquanto o banco continua persistente.
+        # Reidratar o maior HLC local evita regressao apos reboot ou restart.
+        try:
+            from api_tcc.models import DomainChange
+
+            last = DomainChange.objects.order_by("-hlc_l", "-hlc_c").values("hlc_l", "hlc_c").first()
+            if last:
+                persisted = (int(last["hlc_l"]), int(last["hlc_c"]))
+                if persisted[0] > self.l or (persisted[0] == self.l and persisted[1] > self.c):
+                    self.l, self.c = persisted
+        except Exception:
+            # O HLC tambem e usado em comandos de migracao/testes antes do
+            # schema existir. Nesse caso, o relogio fisico continua sendo o
+            # fallback local, sem esconder a falha do fluxo de banco.
+            pass
         physical = int(time.time() * 1000)
         if physical > self.l:
             self.l, self.c = physical, 0

@@ -15,6 +15,7 @@ from api_tcc.permissions import (
 )
 from api_tcc.services.telemetria import calcular_status_risco
 from api_tcc.services.anomaly_detection import resumo_elegibilidade, pode_treinar, selecionar_fonte_modelo
+from api_tcc.ia.model_registry import ModelInvalid, registry
 
 
 
@@ -80,6 +81,17 @@ def _model_health(machine):
     summary = resumo_elegibilidade(machine)
     eligible, reasons = pode_treinar(machine)
     source = selecionar_fonte_modelo(machine)
+    try:
+        _, active_meta = registry.active()
+        minimum = int(active_meta.get("min_window", 1))
+        inference_state = "modelo_ok" if summary["eligible_readings"] >= minimum else "dados_insuficientes"
+        active_model = {"id": active_meta.get("model_id"), "version": active_meta.get("model_version")}
+    except ModelInvalid:
+        inference_state = "modelo_invalido"
+        active_model = None
+    except Exception:
+        inference_state = "modelo_ausente"
+        active_model = None
     return {
         "training_eligible": eligible,
         "training_status": "eligible" if eligible else "insufficient_data",
@@ -90,6 +102,9 @@ def _model_health(machine):
         "average_trust": summary["average_trust"],
         "critical_event_open": summary["critical_event_open"],
         "model_source": source["model_source"],
+        "inference_state": inference_state,
+        "active_model": active_model,
+        "fallback_seal": "Baseline estatístico" if inference_state != "modelo_ok" else None,
         "regime_policy": "modelos separados por regime; desconhecido não alerta",
     }
 

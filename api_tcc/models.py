@@ -535,7 +535,9 @@ class Decision(models.Model):
 
     class Status(models.TextChoices):
         PENDENTE = "PENDENTE", "Pendente"
+        ADIADA = "ADIADA", "Adiada"
         APROVADA = "APROVADA", "Aprovada"
+        EM_EXECUCAO = "EM_EXECUCAO", "Em execução"
         REJEITADA = "REJEITADA", "Rejeitada"
         EXECUTADA = "EXECUTADA", "Executada"
         EXPIRADA = "EXPIRADA", "Expirada"
@@ -827,6 +829,7 @@ class DeadLetterEntry(models.Model):
         DECISAO = "DECISAO", "Decisão"
         AGENTIC_LLM = "AGENTIC_LLM", "Agentic LLM"
         SYNC = "SYNC", "Sincronização"
+        REPLICATION = "REPLICATION", "Replicação"
         MQTT_SPOOF = "MQTT_SPOOF", "Tentativa de spoof MQTT"
         WEBHOOK = "WEBHOOK", "Webhook"
 
@@ -910,6 +913,7 @@ class DomainChange(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid_lib.uuid4, editable=False)
     node_id = models.CharField(max_length=64, db_index=True)
+    origin_node = models.CharField(max_length=64, db_index=True, blank=True, default="")
     hlc_l = models.BigIntegerField()
     hlc_c = models.PositiveBigIntegerField()
     entity = models.CharField(max_length=80)
@@ -927,6 +931,65 @@ class DomainChange(models.Model):
                 name="domainchange_node_hlc_unique",
             )
         ]
+
+
+class ReplicationPeer(models.Model):
+    """Credencial e ACK cumulativo do canal de domínio de um peer."""
+
+    node_id = models.CharField(max_length=64, unique=True)
+    endpoint_url = models.URLField(blank=True)
+    credential_hash = models.CharField(max_length=64)
+    active = models.BooleanField(default=True, db_index=True)
+    ack_hlc_l = models.BigIntegerField(default=0)
+    ack_hlc_c = models.PositiveBigIntegerField(default=0)
+    received_ack_hlc_l = models.BigIntegerField(default=0)
+    received_ack_hlc_c = models.PositiveBigIntegerField(default=0)
+    sent_ack_hlc_l = models.BigIntegerField(default=0)
+    sent_ack_hlc_c = models.PositiveBigIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["node_id"]
+
+
+class Proposal(models.Model):
+    """Alteração de domínio que exige decisão no nó que possui a entidade."""
+
+    class Status(models.TextChoices):
+        PENDENTE = "PENDENTE", "Pendente"
+        ACEITA = "ACEITA", "Aceita"
+        REJEITADA = "REJEITADA", "Rejeitada"
+
+    id = models.UUIDField(primary_key=True, default=uuid_lib.uuid4, editable=False)
+    entity = models.CharField(max_length=80)
+    entity_id = models.CharField(max_length=100)
+    source_node = models.CharField(max_length=64)
+    change_hlc_l = models.BigIntegerField()
+    change_hlc_c = models.PositiveBigIntegerField()
+    payload = models.JSONField(default=dict)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDENTE, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=["entity", "entity_id", "change_hlc_l", "change_hlc_c"],
+            name="proposal_entity_hlc_unique",
+        )]
+
+
+class ConflictLog(models.Model):
+    """Registro explicável das duas versões que disputaram uma entidade."""
+
+    entity = models.CharField(max_length=80)
+    entity_id = models.CharField(max_length=100)
+    local_version = models.JSONField(default=dict)
+    incoming_version = models.JSONField(default=dict)
+    winner = models.CharField(max_length=16)
+    reason = models.CharField(max_length=120)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
 
 
 class IdempotencyKey(models.Model):

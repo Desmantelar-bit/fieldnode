@@ -1,0 +1,72 @@
+{
+  "execution_id": "ff35784f-a584-4231-8841-6ecb6986fa06",
+  "started_at": "2026-11-20T00:27:13.036218+00:00",
+  "environment": {
+    "hostname": "Paola",
+    "pid": 31896,
+    "api_url": null
+  },
+  "steps": [
+    {
+      "id": "01_wan",
+      "status": "BLOCKED",
+      "detail": "isolamento WAN nÃ£o executado pelo orquestrador",
+      "limitation": "requer procedimento de bancada autorizado"
+    },
+    {
+      "id": "02_local_services",
+      "status": "NOT_RUN",
+      "detail": "API local nÃ£o configurada"
+    },
+    {
+      "id": "03_telemetry_real",
+      "status": "BLOCKED",
+      "detail": "aguarda confirmaÃ§Ã£o de sensor fÃ­sico",
+      "limitation": "simulador nÃ£o conta como leitura real"
+    },
+    {
+      "id": "04_event_local",
+      "status": "NOT_RUN",
+      "detail": "depende da etapa anterior"
+    },
+    {
+      "id": "05_prescription_local",
+      "status": "NOT_RUN",
+      "detail": "depende da etapa anterior"
+    },
+    {
+      "id": "06_operator_and_work_order",
+      "status": "BLOCKED",
+      "detail": "aguarda operador, celular e evidÃªncia real"
+    },
+    {
+      "id": "07_reassessment",
+      "status": "NOT_RUN",
+      "detail": "depende da execuÃ§Ã£o real"
+    },
+    {
+      "id": "08_reboot_recovery",
+      "status": "BLOCKED",
+      "detail": "nenhuma reinicializaÃ§Ã£o fÃ­sica executada"
+    },
+    {
+      "id": "09_persistence",
+      "status": "NOT_RUN",
+      "detail": "depende do ciclo completo"
+    },
+    {
+      "id": "10_wan_restore_replication",
+      "status": "NOT_RUN",
+      "detail": "depende de isolamento WAN real"
+    },
+    {
+      "id": "11_final_integrity",
+      "status": "NOT_RUN",
+      "detail": "depende das etapas anteriores"
+    }
+  ],
+  "final_status": "BLOCKED",
+  "limitations": [
+    "sem hardware fÃ­sico, hotspot e vÃ­deo contÃ­nuo nesta execuÃ§Ã£o"
+  ]
+}

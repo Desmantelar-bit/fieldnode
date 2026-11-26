@@ -1,6 +1,6 @@
 PYTHON ?= python
 
-.PHONY: eval eval-public mule-demo mule-demo-clean test-backend test-mysql lint test-front test-firmware ci-local docs-status gateway-up edge-up edge-down edge-status edge-logs edge-preflight cloud-up preflight demo-reset save-demo-images load-explain
+.PHONY: eval eval-public mule-demo mule-demo-clean test-backend test-mysql lint test-front test-firmware ci-local docs-status gateway-up edge-up edge-down edge-status edge-logs edge-preflight edge-backup edge-storage cloud-up preflight demo-reset save-demo-images load-explain
 
 test-backend:
 	$(PYTHON) manage.py migrate --noinput
@@ -59,6 +59,12 @@ edge-logs:
 
 edge-preflight:
 	./scripts/preflight.sh
+
+edge-backup:
+	./scripts/edge_backup.sh
+
+edge-storage:
+	./scripts/edge_storage_guard.sh
 
 preflight:
 	./scripts/preflight.sh

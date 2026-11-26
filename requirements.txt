@@ -13,3 +13,4 @@ joblib==1.5.3
 requests==2.32.3
 gunicorn==23.0.0
 prometheus-client==0.21.1
+cryptography==46.0.3

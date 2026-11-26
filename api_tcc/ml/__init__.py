@@ -1,0 +1,1 @@
+"""Inferência local do gateway."""
