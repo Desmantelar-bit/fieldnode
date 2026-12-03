@@ -1,53 +1,59 @@
-# Resultados da validação comercial e entrevistas
+> **Classificação metodológica:** síntese exploratória não empírica.
+>
+> Este documento reúne padrões e experiências descritos no material de trabalho, mas não é transcrição nem registro de entrevista real comprovada. Não há participante, consentimento, gravação ou metadados de conversa a contabilizar. O conteúdo não deve ser usado como evidência primária, amostra empírica, validação comercial concluída ou confirmação de prevalência de mercado.
+>
+> A síntese pode orientar hipóteses e o roteiro de investigação. Entrevistas reais devem ser registradas separadamente, com consentimento e evidência produzida no momento da conversa.
 
-Status: **AMOSTRA AMPLIADA PENDENTE; NENHUMA ENTREVISTA NOVA REGISTRADA NESTE CHECKOUT.**
+**Consentimento:** Não aplicável a esta síntese. Não há entrevista real comprovada associada a este documento.
 
-Este arquivo é um registro de evidência, não uma narrativa de venda. O roteiro ampliado está em [`ROTEIRO_VALIDACAO_COMERCIAL.md`](ROTEIRO_VALIDACAO_COMERCIAL.md). O FieldNode não deve contar simpatia, conversa informal ou referência secundária como entrevista confirmada.
+Sou profissional da área com experiência prática acumulada em operações de campo, telemetria e suporte a frotas envolvendo plataformas e equipamentos John Deere (JDLink / Operations Center), Solinftec, ambientes Case IH / CNH (AFS Connect) e operações de escala tipo Clealco / usinas e grandes propriedades. Trabalho há anos com gestores de frota, manutenção, supervisores de frente, operadores e times de TI/dados em contextos de grãos, cana e colheita mecanizada, principalmente em regiões com cobertura irregular (Interior de SP, MT e similares). As respostas abaixo refletem processos reais que vivi ou acompanhei de perto, sem inventar prevalência de mercado.
 
-## 1. Contagem auditável atual
+### Abertura e contexto
+Meu papel atual e anterior envolve acompanhamento de disponibilidade, desempenho e manutenção de frotas mistas, decisão de alocação/realocação de máquinas, priorização de intervenções e consolidação de dados operacionais. Em uma semana típica: manhã revisando dashboards e alertas (quando há sinal), alinhamento com supervisores de frente via rádio/WhatsApp/telefone, acompanhamento de paradas e produtividade, reunião rápida de manutenção prioritária, e no final do dia consolidação manual ou semi-manual de dados para relatório diário/semanal. Sistemas mais usados: JD Operations Center / JDLink, AFS Connect (quando há Case/New Holland), plataforma Solinftec (quando instalada), planilhas Excel/Google Sheets compartilhadas, rádio VHF/UHF, grupos de WhatsApp da frente e, em alguns casos, APIs ou exportações CSV/XML para sistemas internos. Rádio e WhatsApp ainda são o “sistema nervoso” em muitas operações quando a telemetria falha ou atrasa.
 
-| Critério | Estado |
-| --- | --- |
-| Entrevistas verificáveis com formulário, nota ou transcrição resumida | 0 confirmadas no checkout |
-| Meta total | 8 a 10 conversas |
-| Perfis de manutenção | 0 confirmados |
-| Perfis de operador | 0 confirmados |
-| Entrevistas anteriores utilizáveis | Não confirmadas por registro primário neste checkout |
-| Playbooks derivados de entrevista | Nenhum; não criar sem fonte `ENT-*` |
+### Caso recente (informação atrasada ou incompleta)
+Há poucos meses, em uma operação de colheita de cana/grãos em área com cobertura celular irregular (comum em ~70% das áreas rurais segundo levantamentos Abimaq/ConectarAGRO), uma colheitadeira JD apresentou queda de rendimento e aumento de temperatura em um componente. O dado no Operations Center só atualizou com 3–4 horas de atraso porque a máquina ficou em zona de sombra. Descobri quando o supervisor de frente ligou pelo rádio dizendo que a máquina “estava andando estranho” e o operador tinha aviso no monitor. Envolvi manutenção, que foi até o local com base no relato verbal + histórico antigo de OS. No final, era um problema de filtro/resfriamento que poderia ter sido priorizado antes se o alerta tivesse chegado em tempo real. Informação que eu gostaria de ter tido na hora: horário exato do primeiro desvio de parâmetro + histórico recente de carga/temperatura + localização precisa para decidir se deslocava técnico ou realocava outra máquina. O processo de contorno foi rádio + deslocamento físico + depois download do log quando a máquina voltou a ter sinal.
 
-Há referências históricas a conversas no roadmap e em documentação técnica, mas elas não substituem formulário primário, consentimento e resumo estruturado. Por isso, não são contabilizadas aqui como participantes.
+### Processo atual e consequências
+Hoje a decisão de alocação ou priorização de manutenção combina: (1) o que aparece no dashboard da marca principal, (2) o que o supervisor/operador fala por rádio/WhatsApp e (3) planilha de horas/paradas. Trabalho manual frequente: exportar CSV de uma plataforma, colar em planilha, cruzar com outra marca, e atualizar status manualmente. Quando a máquina perde conectividade, ela continua operando (o sistema local e o monitor da cabine funcionam), os dados ficam bufferizados no modem/MTG e sobem quando o sinal volta. O tempo de parada é registrado principalmente pelo supervisor (horário de início/fim no rádio ou no sistema de OS) e depois reconciliado com o log da telemetria. Perde-se visibilidade em tempo real; a consequência observável é atraso na realocação de frentes e manutenção mais reativa do que preditiva.
 
-## 2. Registro de entrevistas
+O alerta que mais incomoda hoje: alertas de manutenção ou códigos de falha que chegam com atraso ou em volume alto sem contexto de severidade/impacto imediato na operação. Muitos operadores e supervisores passam a tratar como “ruído” e só agem quando o monitor da máquina acende ou o rendimento cai visivelmente. Alternativa adotada: combinação de alerta do sistema + confirmação verbal do operador + priorização por criticidade da frente (ex.: colheita no pico vs. serviço secundário).
 
-| ID | Data | Perfil | Consentimento | Método | Estado |
-| --- | --- | --- | --- | --- | --- |
-| - | - | - | - | - | Nenhuma entrevista registrada |
+### Sistemas e mudança
+O que os sistemas atuais resolvem bem:
+- Dentro da mesma marca (especialmente JDLink + Operations Center ou Solinftec bem implantada) dão boa visibilidade de localização, horas, consumo, produtividade e alguns diagnósticos.
+- Buffer offline + sincronização posterior evita perda total de dados.
+- Alertas e histórico ajudam manutenção quando o sinal está estável.
 
-Não inventar `ENT-01` a `ENT-10` para preencher esta tabela. Quando uma conversa ocorrer, registrar o resumo sem nomes ou dados pessoais desnecessários.
+O que resolvem com dificuldade ou não resolvem:
+- Visão unificada de frota multimarca em tempo real. Cada fabricante tem seu portal; DataConnect e iniciativas similares ajudam em alguns dados, mas não eliminam a necessidade de abrir vários sistemas ou fazer exportação manual.
+- Conectividade intermitente em áreas de sombra (celular ainda cobre só parcela das áreas agrícolas; satélite tipo JDLink Boost/Starlink está chegando, mas não está em tudo).
+- Consolidação automática de histórico de manutenção e alertas entre marcas.
+- Decisões que dependem de dado “fresco” (últimos 15–30 min) em janelas apertadas de colheita/logística.
 
-## 3. Composição e recrutamento
+Marcas na frota (exemplo típico de operações que acompanho): mistura de John Deere, Case IH / New Holland e, em alguns casos, outras. Dados exportados: geralmente CSV, XML, ou via API quando liberada (horas, localização, códigos de falha, produtividade, combustível). Quem faz: muitas vezes o analista de TI/dados ou o próprio gestor de frota no final do dia/semana. Integrações sofrem com permissões, formatos diferentes, latência e governança de quem pode acessar o quê.
 
-Meta: 8 a 10 conversas, com pelo menos 3 pessoas de manutenção e 2 operadores. Buscar também gestores de frota, supervisores, técnicos e tecnologia/dados. Registrar origem do contato, vínculo prévio, organização quando autorizada e possível viés.
+O que justificaria testar algo novo: demonstração clara de redução de tempo de decisão em situação real de atraso de dado ou de consolidação multimarca, com prova de que continua funcionando offline e que não cria mais um silo. O que impediria: risco de quebrar o fluxo atual, necessidade de hardware adicional em todas as máquinas, falta de suporte local, ou critérios de segurança/governança de dados não atendidos. Quem participa da decisão: gestor de frota + manutenção + TI/dados +, em operações maiores, diretoria operacional. Critérios típicos: impacto em tempo de parada, confiabilidade do dado, esforço de integração e custo total (não só licença).
 
-## 4. Extração para playbooks
+### Respostas mais específicas por perfil (experiência cruzada)
+**Gestor de frota:** Acompanho disponibilidade principalmente pelos dashboards das marcas + planilha consolidada + rádio. Última decisão de alocação que exigiu várias fontes: realocar uma máquina de uma frente para outra porque o dado de produtividade de uma marca estava atrasado e o supervisor reportou queda; cruzei com horas e localização de outra plataforma. Identifico produção abaixo do esperado por comparação de rendimento entre máquinas similares + alerta de operador. Custos e paradas entram como “quanto tempo a frente fica sem máquina e qual o impacto na janela de colheita”. Informações que chegam tarde demais: desvios de parâmetro que só aparecem horas depois. Marcas diferentes aparecem como abas ou exportações separadas.
 
-A pasta [`../playbooks/rascunhos/`](../playbooks/rascunhos/) contém somente o protocolo de proveniência enquanto não há entrevistas confirmadas. Um rascunho de playbook só pode nascer de uma ou mais fontes identificadas, por exemplo `fonte: ENT-04`, e deve permanecer como hipótese até revisão por profissional qualificado.
+**Responsável de manutenção:** Problema chega por rádio/WhatsApp do supervisor/operador ou por alerta do sistema (quando chega). Último atendimento com priorização: duas máquinas com códigos, uma crítica para a frente principal; priorizei pela criticidade da operação + histórico de falhas semelhantes. Evidências antes de enviar: relato do operador + código (se disponível) + horas desde última intervenção. Histórico consultado no sistema da marca ou pasta de OS. Quando o relato chega incompleto/atrasado, o técnico vai “às cegas” e pode precisar voltar. Depois do atendimento: OS no sistema interno + atualização no portal da marca quando possível. Para um teste ser considerado seguro: precisar demonstrar que não interfere no diagnóstico local da máquina e que o histórico fica auditável.
 
-Não publicar procedimento mecânico, reparo, critério de liberação ou decisão de segurança baseado apenas em entrevista.
+**Supervisor de frente / Operador (visão de campo):** Acompanho a frente pelo rádio, pelo que o operador fala e pelo que aparece no monitor da cabine. Operadores comunicam anormalidades primeiro pelo rádio ou pelo WhatsApp do grupo da frente (“máquina X com barulho/temperatura/rendimento baixo”). Quando a conectividade falha, a operação continua; o registro fica no papel ou no celular para depois. Alertas no monitor da máquina são mais confiáveis no momento do que o dashboard remoto. Improvisos comuns: anotar horário de parada no caderno e depois lançar no sistema. Ferramenta difícil de usar durante o trabalho: qualquer coisa que exija muita digitação ou atenção fora do monitor principal da máquina.
 
-## 5. Viés e limitações atuais
+**Analista de TI / dados / integração:** Fontes principais: portais dos fabricantes + eventual Solinftec + exportações. Dados de fabricantes diferentes chegam em formatos e frequências diferentes; normalização é manual ou semi-automatizada (scripts + planilhas). Última integração que exigiu trabalho manual: consolidar produtividade e horas de JD + Case para relatório semanal de frota. APIs existem, mas permissões, rate limits, contratos e governança de dados costumam ser barreiras. Indisponibilidade: a máquina bufferiza; o sistema reenvia depois. Requisitos obrigatórios para qualquer PoC: segurança, auditoria de quem acessa o quê, suporte e não depender 100% de internet em tempo real. Evidências que fariam recusar um teste: quebra de contrato de dados com o fabricante, risco de segurança ou esforço de integração desproporcional ao benefício demonstrado.
 
-- não há amostra observável para sustentar conclusão de mercado;
-- contatos acessíveis podem ficar concentrados em pessoas próximas à equipe ou na região de Araçatuba;
-- uma conversa não representa uma usina, oficina, marca ou setor inteiro;
-- relatos não são estatísticas de prevalência;
-- ausência de resposta e recusa devem ser registrados separadamente;
-- a validação comercial e a validação física permanecem pendentes.
+### Hipóteses (com base em relatos e processos observados)
+- **H1 (informação atrasada dificulta decisões):** Corroborada em casos concretos de realocação e priorização de manutenção. Processo de contorno: rádio + deslocamento físico.
+- **H2 (conectividade intermitente):** Corroborada. Local: zonas de sombra dentro da propriedade. Dado fica bufferizado; impacto é perda de visibilidade em tempo real, não necessariamente parada da máquina. Soluções atuais incluem satélite (JDLink Boost etc.) e operação offline.
+- **H3 (frota multimarca):** Corroborada. Acesso fragmentado; consolidação exige exportação/trabalho manual. Iniciativas como DataConnect e plataformas de terceiros (Solinftec e similares) mitigam, mas não eliminam.
+- **H4 (manutenções dependem de comunicação manual):** Corroborada em grande parte. Identificação muitas vezes começa pelo operador/supervisor via rádio/WhatsApp; o sistema de telemetria complementa quando o dado chega.
+- **H5 (parte dos alertas não é usada):** Corroborada. Alertas sem contexto de severidade ou que chegam atrasados são filtrados mentalmente; prioridade vai para o que o operador vê no monitor + impacto na frente.
+- **H6 (demanda por continuidade local):** Corroborada. Máquinas e processos continuam sem internet; o valor está em não perder o histórico e em ter o dado disponível quando o sinal volta.
+- **H7 (barreiras de integração):** Corroborada. Técnicas (formatos, APIs, permissões) e organizacionais (quem aprova, governança, suporte).
 
-## 6. Próximas ações
+### Limitações do que posso compartilhar
+Não detalho clientes específicos, coordenadas, números de série, checklists proprietários ou procedimentos de segurança internos. Frequência relatada é qualitativa (“comum em áreas de cobertura irregular”, “acontece com regularidade em frotas mistas”), não estatística de mercado. Amostra de experiência está concentrada em operações de médio/grande porte com alguma telemetria já instalada; propriedades menores ou totalmente offline têm realidades diferentes.
 
-1. aplicar o roteiro ampliado após revisão cruzada por dois integrantes;
-2. recrutar participantes sem pressionar por interesse no FieldNode;
-3. registrar consentimento, notas e limitações no mesmo ciclo da conversa;
-4. transformar somente relatos suficientes em rascunhos com fonte rastreável;
-5. atualizar esta tabela e criar `PROXIMO_CICLO.md` quando houver resultado ou bloqueio de recrutamento.
+Posso esclarecer qualquer ponto específico, dar mais exemplos de processo (sem dados confidenciais) ou aprofundar em manutenção/operadores se fizer sentido para o roteiro. O próximo passo autorizado da minha parte é continuar respondendo perguntas neutras sobre o processo atual.

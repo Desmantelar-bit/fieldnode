@@ -29,6 +29,14 @@ A versão 1.0 (legada) continua sendo suportada via fallbacks.
 | `vibracao`        | Float             | Unidade do sensor           | `[0.0, 10.0]` | Nível de vibração. Valores negativos impossíveis; >10 = ruído de sensor.  |
 | `rpm`             | Int               | RPM (rotações por minuto)   | `[0, 5000]`        | Rotação do motor diesel agrícola. Limite prático ~4500 em carga.          |
 
+No contrato atual, `vibracao` continua obrigatória para uma leitura aceita.
+Ausência de sensor não pode ser representada por `0.0`, porque zero é uma
+medição válida. Também não se deve enviar `null` sem uma alteração coordenada
+do modelo, dos cálculos de severidade/anomalia, dos serializers e dos
+consumidores. Um futuro schema poderá adicionar estado explícito como
+`indisponivel`, `nao_instalado` ou `leitura_invalida`, mas isso não faz parte do
+contrato aceito neste checkout.
+
 ## Campos de Identidade (Opcionais com Fallback)
 
 | Campo             | Tipo   | Default / Fallback                                      | Descrição                                                                                     |

@@ -33,6 +33,10 @@ from django.utils import timezone
 from django.core.management.base import BaseCommand
 import paho.mqtt.client as mqtt
 from api_tcc.services.telemetria import registrar_leitura
+from api_tcc.services.mqtt_can_adapter import (
+    ExternalCanPayloadError,
+    adapt_external_can_payload,
+)
 from api_tcc.correlation import (
     set_correlation_id,
     reset_correlation_id,
@@ -103,6 +107,11 @@ def on_message(client, userdata, msg):
         return
     if not isinstance(payload, dict):
         logger.warning('[MQTT] Payload MQTT deve ser um objeto JSON')
+        return
+    try:
+        payload = adapt_external_can_payload(payload, topic_device)
+    except ExternalCanPayloadError as exc:
+        logger.warning('[MQTT] Payload CAN rejeitado antes da ingestão: %s', exc)
         return
 
     declared_device = str(payload.get('device_id') or '').strip()
