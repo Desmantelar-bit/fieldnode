@@ -1,0 +1,47 @@
+{
+  "schema_version": "connectivity.v1",
+  "policy_version": "1",
+  "identity": {
+    "deduplication": ["device_id", "sequence_number"],
+    "server_idempotency": ["device_id", "message_id"]
+  },
+  "providers": {
+    "http": {"enabled": true, "max_payload_bytes": 2097152},
+    "mqtt": {"enabled": false, "max_payload_bytes": 262144},
+    "lora": {"enabled": false, "max_payload_bytes": 28},
+    "relay": {"enabled": false, "max_payload_bytes": 524288},
+    "ble": {"enabled": false, "max_payload_bytes": 512},
+    "sat": {"enabled": false, "max_payload_bytes": null},
+    "sat_sim": {"enabled": true, "max_payload_bytes": 4096}
+  },
+  "classes": {
+    "A": {
+      "priority": 3,
+      "order": ["http", "mqtt", "lora", "relay", "ble", "sat", "sat_sim"],
+      "max_latency_s": null,
+      "max_cost_day": 5.0,
+      "allow_over_budget": false,
+      "ttl_s": null
+    },
+    "B": {
+      "priority": 2,
+      "order": ["http", "mqtt", "relay", "mule"],
+      "max_latency_s": null,
+      "max_cost_day": 0.0,
+      "allow_over_budget": false,
+      "ttl_s": 259200,
+      "batch_s": 60
+    },
+    "C": {
+      "priority": 1,
+      "order": ["http", "mule", "relay"],
+      "max_latency_s": null,
+      "max_cost_day": 0.0,
+      "allow_over_budget": false,
+      "ttl_s": 1209600,
+      "batch_s": 900,
+      "aggregate": true
+    }
+  },
+  "retry": {"max_attempts": 5, "backoff_s": [1, 5, 30, 120], "preserve_custody": true}
+}

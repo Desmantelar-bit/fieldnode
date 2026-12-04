@@ -106,3 +106,36 @@ Painel operacional. Contém somente itens que exigem informação, decisão, ace
 **Status:** ADIADA
 
 Satélite real, soak de 14 dias, dataset rotulado amplo, autonomia de energia e piloto comercial não devem ser apresentados como entregas do checkout atual. Só abrir após hardware, autorização e método definidos.
+
+## P1 · executar S14-T9 e S14-T10 físicos
+
+**ID:** HUM-S14-T9-T10-01
+**Status:** SOFTWARE PREPARADO; EXECUÇÃO FÍSICA PENDENTE
+
+O repositório agora contém o contrato de energia, a interface de aquisição, o
+relatório reproduzível e o plano de falhas em `docs/ENERGIA.md`,
+`scripts/energy.py`, `scripts/soak_report.py` e `scripts/soak_faults.py`.
+
+Ainda exigem hardware, local ou decisão humana: instrumento de corrente/tensão,
+bateria ou fonte caracterizada, validação de picos, ensaio de 24 horas,
+deep sleep/wake-up, gateway identificado, responsável e duas campanhas
+independentes de 14 dias. Nenhum resultado deve ser preenchido como zero ou
+estimado como medido. A campanha só começa quando o checklist de prontidão for
+atendido; falha que invalide a continuidade cria novo `soak_id`.
+
+## P1 - validar S14-T11 e S14-T12 fora do software
+
+**ID:** HUM-S14-T11-T12-01
+**Status:** SOFTWARE IMPLEMENTADO; GPS/RSSI/PER FISICOS, RADIO E FIRMWARE PENDENTES
+
+O checkout agora possui `LinkSample`, `GET/POST /api/v1/links/`, painel de
+enlaces, mapa sem interpolacao e quadro Python com HKDF, AES-128-CTR, HMAC
+truncado em 8 bytes e rejeicao de replay. Ainda nao existe hardware LoRa/BLE,
+GPS ou sensor de RSSI/PER confirmado, e `DeviceCredential` nao possui material
+secreto recuperavel para chave de radio.
+
+Ficam pendentes: provisionamento seguro da chave, persistencia monotônica no
+dispositivo, rate limit por device integrado ao receptor, firmware independente,
+compilacao PlatformIO, vetores cruzados Python/firmware e ensaio de bancada.
+Testes Python, `manage.py check`, migration check, lint, type-check e build do
+frontend foram executados; isso nao equivale a bancada nem campo.

@@ -30,6 +30,7 @@ from api_tcc.api.views_capabilities import MachineCapabilitiesView
 from api_tcc.api.views_relatorio import RelatorioExportarView
 from api_tcc.api.views_passport import PassportExportView, OrganizationTokenView
 from api_tcc import views_gps
+from api_tcc.api.views_links import LinkSampleListView
 
 router = routers.DefaultRouter()
 router.register(r'unidadedemedida', viewsets.UnidadedeMedidaViewSet, basename='unidadedemedida')
@@ -94,6 +95,7 @@ urlpatterns = [
     path("relatorio/", RelatorioView.as_view(), name="relatorio"),
     path("relatorio/exportar/", RelatorioExportarView.as_view(), name="relatorio-exportar"),
     path("maquinas/posicao/", views_gps.get_maquinas_posicao, name="maquinas-posicao"),
+    path("links/", LinkSampleListView.as_view(), name="links"),
     path("mapas/demo/", views_gps.gps_demo, name="mapas-demo"),
     path("passport/export/", PassportExportView.as_view(), name="passport-export"),
     path("auth/organization-tokens/", OrganizationTokenView.as_view(), name="organization-tokens"),

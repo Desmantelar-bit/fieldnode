@@ -64,6 +64,7 @@ class MuleBuffer:
                 last_attempt_at TEXT,
                 last_error TEXT,
                 custody_status TEXT NOT NULL DEFAULT 'COLETADO',
+                custody_state TEXT NOT NULL DEFAULT 'CUSTODY_ACCEPTED',
                 custody_token TEXT,
                 hop_count INTEGER NOT NULL DEFAULT 0,
                 hop_history TEXT NOT NULL DEFAULT '[]',
@@ -85,6 +86,7 @@ class MuleBuffer:
             )
         for name, definition in {
             "custody_status": "TEXT NOT NULL DEFAULT 'COLETADO'",
+            "custody_state": "TEXT NOT NULL DEFAULT 'CUSTODY_ACCEPTED'",
             "custody_token": "TEXT",
             "hop_count": "INTEGER NOT NULL DEFAULT 0",
             "hop_history": "TEXT NOT NULL DEFAULT '[]'",
@@ -162,21 +164,22 @@ class MuleBuffer:
 
     def mark_sending(self, row_id: int) -> None:
         self.connection.execute(
-            "UPDATE mule_buffer SET sync_status = ?, attempts = attempts + 1, last_attempt_at = ? WHERE id = ?",
+            "UPDATE mule_buffer SET sync_status = ?, custody_state = 'IN_TRANSIT', "
+            "attempts = attempts + 1, last_attempt_at = ? WHERE id = ?",
             (STATUS_SENDING, utc_now(), row_id),
         )
         self.connection.commit()
 
     def mark_retryable(self, row_id: int, reason: str) -> None:
         self.connection.execute(
-            "UPDATE mule_buffer SET sync_status = ?, last_error = ? WHERE id = ?",
+            "UPDATE mule_buffer SET sync_status = ?, custody_state = 'RETRY_PENDING', last_error = ? WHERE id = ?",
             (STATUS_PENDING, reason[:1000], row_id),
         )
         self.connection.commit()
 
     def mark_error(self, row_id: int, reason: str) -> None:
         self.connection.execute(
-            "UPDATE mule_buffer SET sync_status = 'ERRO', last_error = ? WHERE id = ?",
+            "UPDATE mule_buffer SET sync_status = 'ERRO', custody_state = 'FAILED', last_error = ? WHERE id = ?",
             (reason[:1000], row_id),
         )
         self.connection.commit()
@@ -184,7 +187,7 @@ class MuleBuffer:
     def mark_synced(self, row: sqlite3.Row) -> int:
         with self.connection:
             self.connection.execute(
-                "UPDATE mule_buffer SET sync_status = ?, custody_status = 'ACKED', "
+                "UPDATE mule_buffer SET sync_status = ?, custody_status = 'ACKED', custody_state = 'DELIVERED', "
                 "backend_ack = ?, last_error = NULL WHERE id = ?",
                 (STATUS_SYNCED, json.dumps({"message_id": row["message_id"], "payload_hash": row["payload_hash"]}), row["id"]),
             )

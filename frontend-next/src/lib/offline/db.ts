@@ -1,5 +1,19 @@
 export const OFFLINE_DB_NAME = 'fieldnode-offline';
-export const OFFLINE_DB_VERSION = 3;
+export const OFFLINE_DB_VERSION = 4;
+
+export type MuleMessage = {
+  localId: string;
+  deviceId: string;
+  messageId: string;
+  sequenceNumber: number;
+  payload: Record<string, unknown>;
+  payloadHash: string;
+  custodyState: 'CUSTODY_ACCEPTED' | 'FINAL_ACK_PENDING' | 'DELIVERED' | 'RETRY_PENDING';
+  sessionId: string;
+  receivedAt: string;
+  attempts: number;
+  lastError: string | null;
+};
 
 export type QueuedAction = {
   localId: string;
@@ -23,9 +37,22 @@ export function openOfflineDb(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('telemetria-pendente')) db.createObjectStore('telemetria-pendente', { keyPath: 'localId' });
       if (!db.objectStoreNames.contains('actions')) db.createObjectStore('actions', { keyPath: 'localId' });
       if (!db.objectStoreNames.contains('dados-recentes')) db.createObjectStore('dados-recentes', { keyPath: 'url' });
+      if (!db.objectStoreNames.contains('mule-messages')) db.createObjectStore('mule-messages', { keyPath: 'localId' });
+      if (!db.objectStoreNames.contains('mule-fragments')) db.createObjectStore('mule-fragments', { keyPath: 'fragmentKey' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error ?? new Error('offline database unavailable'));
+  });
+}
+
+export function putMuleMessage(value: MuleMessage) {
+  return put('mule-messages', value);
+}
+
+export function updateMuleMessage(localId: string, update: Partial<MuleMessage>) {
+  return get<MuleMessage>('mule-messages', localId).then((current) => {
+    if (!current) throw new Error('mule message not found');
+    return putMuleMessage({ ...current, ...update });
   });
 }
 

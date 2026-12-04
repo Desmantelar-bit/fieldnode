@@ -29,6 +29,7 @@ class ConnectivityManager:
         self.daily_cost = daily_cost or (lambda _provider, _day: 0.0)
         self.record_cost = record_cost or (lambda _provider, _day, _amount: None)
         self.max_attempts = max_attempts
+        self.last_decisions: list[dict[str, Any]] = []
 
     def _batch(self, rows: list[Any], provider: ConnectivityProvider) -> list[tuple[Any, dict[str, Any]]]:
         selected: list[tuple[Any, dict[str, Any]]] = []
@@ -56,18 +57,31 @@ class ConnectivityManager:
         config = self.policy["classes"].get(priority, {})
         result: list[ConnectivityProvider] = []
         for name in config.get("order", []):
+            provider_config = self.policy.get("providers", {}).get(name, {})
+            if provider_config.get("enabled") is False:
+                self.last_decisions.append({"class": priority, "provider": name, "eligible": False,
+                                            "reason": "disabled_by_policy"})
+                continue
             provider = self.providers.get(name)
             if provider is None:
+                self.last_decisions.append({"class": priority, "provider": name, "eligible": False,
+                                            "reason": "not_configured"})
                 LOGGER.info("connectivity provider=%s skipped=not_configured class=%s", name, priority)
                 continue
             try:
                 available = provider.available()
             except Exception as exc:  # provider boundary: a broken channel is not a broken outbox
+                self.last_decisions.append({"class": priority, "provider": name, "eligible": False,
+                                            "reason": "availability_error"})
                 LOGGER.warning("connectivity provider=%s skipped=availability_error type=%s", name, type(exc).__name__)
                 continue
             if available:
                 result.append(provider)
+                self.last_decisions.append({"class": priority, "provider": name, "eligible": True,
+                                            "reason": "available"})
             else:
+                self.last_decisions.append({"class": priority, "provider": name, "eligible": False,
+                                            "reason": "unavailable"})
                 LOGGER.info("connectivity provider=%s skipped=unavailable class=%s", name, priority)
         return result
 
@@ -82,6 +96,7 @@ class ConnectivityManager:
         )
 
     def tick(self) -> dict[str, int]:
+        self.last_decisions = []
         result = {"sent": 0, "acked": 0, "pending": 0, "providers": 0}
         for priority in ("A", "B", "C"):
             rows = [row for row in self.outbox.pending() if row["priority_class"] == priority]
@@ -137,6 +152,6 @@ class ConnectivityManager:
                     if provider.name in {"sat", "sat_sim"} and amount:
                         self.record_cost(provider.name, date.today(), amount)
                 LOGGER.info("connectivity policy=%s class=%s provider=%s batch=%d acked=%d pending=%d",
-                            self.policy["version"], priority, provider.name, len(batch), len(confirmed), len(remaining))
+                            self.policy["policy_version"], priority, provider.name, len(batch), len(confirmed), len(remaining))
             result["pending"] += len(remaining)
         return result

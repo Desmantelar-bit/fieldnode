@@ -36,6 +36,8 @@ Data: 2026-11-26. Fonte de tarefas: `FIELDNODE_LEVIATA_ROADMAP_V5.md`. A coluna 
 | S13-T8 | 13 | TESTE DE SOFTWARE/BANCADA | evidência de apagão total | repetição física e critério de campo | P1 | hardware |
 | S13-T9..T10 | 13 | PARCIAL / BLOQUEADA POR HARDWARE | docs gateway | gateway móvel e relógio confiável | P1 | hardware |
 | S13-T11..T12 | 13 | IMPLEMENTADA EM BANCADA | `S13-T11_T12_REPORT.md` | backup/HTTPS no dispositivo real | P2 | gateway/certificado |
+| S14-T9 | 14 | IMPLEMENTADA EM SOFTWARE; SOAK FÍSICO NÃO EXECUTADO | `docs/evidence/s14/S14-T9_T10_REPORT.md`, `scripts/soak_report.py` | campanha íntegra de 14 dias, gateway, local e reconciliação | P1 | hardware/execução |
+| S14-T10 | 14 | IMPLEMENTADA EM SOFTWARE; ENERGIA NÃO MEDIDA | `docs/evidence/s14/S14-T9_T10_REPORT.md`, `docs/ENERGIA.md` | instrumento, bateria/fonte, picos, 24 h e deep sleep | P1 | hardware/ensaio |
 
 ## Resumo de classificação
 

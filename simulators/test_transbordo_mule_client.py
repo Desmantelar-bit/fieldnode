@@ -96,6 +96,10 @@ class DataMuleClientTest(unittest.TestCase):
             self.assertEqual(len(session.sent), 20)
             self.assertEqual({item[1]["device_id"] for item in session.sent}, {"COLH-POC-01"})
             self.assertEqual(self.mule.counts(), {"SINCRONIZADA": 20})
+            state = self.mule.connection.execute(
+                "SELECT DISTINCT custody_state FROM mule_buffer"
+            ).fetchall()
+            self.assertEqual({row[0] for row in state}, {"DELIVERED"})
             cursor = self.mule.connection.execute(
                 "SELECT last_acked_sequence FROM mule_cursor WHERE device_id = ?",
                 ("COLH-POC-01",),

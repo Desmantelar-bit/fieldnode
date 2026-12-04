@@ -9,6 +9,7 @@
 #include <Wire.h>
 
 #include "config.h"
+#include "connectivity_policy.h"
 #include "secrets.h"
 #include "telemetry_core.h"
 #include "clock.h"
@@ -20,6 +21,8 @@
 #include "prescricao_curta.h"
 
 namespace {
+static_assert(fieldnode::connectivity_policy::A_ORDER_COUNT > 0,
+              "connectivity policy must contain a class A fallback order");
 OneWire one_wire(PIN_DS18B20);
 DallasTemperature ds18b20(&one_wire);
 WiFiClient wifi_client;

@@ -880,6 +880,70 @@ class DeviceCredential(models.Model):
         return f"{self.device_id} ({'ativa' if self.active else 'revogada'})"
 
 
+class LinkSample(models.Model):
+    """Observação persistida de um enlace; ausência nunca vira zero inventado."""
+
+    class Status(models.TextChoices):
+        ACTIVE = "ACTIVE", "Ativo"
+        DEGRADED = "DEGRADED", "Degradado"
+        INACTIVE = "INACTIVE", "Inativo"
+        UNKNOWN = "UNKNOWN", "Desconhecido"
+
+    class MeasurementStatus(models.TextChoices):
+        MEASURED = "MEASURED", "Medido"
+        CALCULATED = "CALCULATED", "Calculado"
+        SIMULATED = "SIMULATED", "Simulado"
+        UNAVAILABLE = "UNAVAILABLE", "Indisponível"
+
+    id = models.UUIDField(primary_key=True, default=uuid_lib.uuid4, editable=False)
+    organization = models.ForeignKey("Organization", on_delete=models.PROTECT, related_name="link_samples")
+    machine = models.ForeignKey("Machine", on_delete=models.PROTECT, related_name="link_samples")
+    device_id = models.CharField(max_length=100, db_index=True)
+    link_type = models.CharField(max_length=32)
+    link_id = models.CharField(max_length=100)
+    observed_status = models.CharField(max_length=12, choices=Status.choices, default=Status.UNKNOWN)
+    observed_at = models.DateTimeField(db_index=True)
+    last_contact_at = models.DateTimeField(null=True, blank=True)
+    latency_ms = models.FloatField(null=True, blank=True)
+    backlog_count = models.PositiveIntegerField(null=True, blank=True)
+    rssi_dbm = models.FloatField(null=True, blank=True)
+    snr_db = models.FloatField(null=True, blank=True)
+    per_percent = models.FloatField(null=True, blank=True)
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
+    measurement_source = models.CharField(max_length=50)
+    measurement_status = models.CharField(max_length=16, choices=MeasurementStatus.choices, default=MeasurementStatus.UNAVAILABLE)
+    sample_id = models.CharField(max_length=100, unique=True)
+    metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-observed_at", "-created_at"]
+        indexes = [
+            models.Index(fields=["organization", "machine", "link_type", "link_id", "-observed_at"]),
+            models.Index(fields=["organization", "observed_at"]),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.machine_id and self.organization_id and self.machine.organization_id != self.organization_id:
+            raise ValidationError("A máquina e a amostra devem pertencer à mesma organização.")
+        if self.latitude is not None and not -90 <= self.latitude <= 90:
+            raise ValidationError({"latitude": "Latitude fora da faixa válida."})
+        if self.longitude is not None and not -180 <= self.longitude <= 180:
+            raise ValidationError({"longitude": "Longitude fora da faixa válida."})
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValidationError("Latitude e longitude devem aparecer juntas.")
+        for field in ("latency_ms", "rssi_dbm", "snr_db", "per_percent"):
+            value = getattr(self, field)
+            if value is not None and value < 0 and field in {"latency_ms", "per_percent"}:
+                raise ValidationError({field: "Valor não pode ser negativo."})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+
 class WorkerHeartbeat(models.Model):
     """Estado compartilhado do worker MQTT, consultável pela API."""
 
