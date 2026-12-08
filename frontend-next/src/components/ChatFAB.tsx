@@ -30,6 +30,9 @@ export function ChatFAB({ machines }: ChatFABProps) {
   const [offline, setOffline] = useState(false);
   const [selectedMachine, setSelectedMachine] = useState(machineOptions[0]?.maquina_id ?? '');
   const [showPrescription, setShowPrescription] = useState(false);
+  const [question, setQuestion] = useState('');
+  const [copilotReply, setCopilotReply] = useState<string | null>(null);
+  const [copilotLoading, setCopilotLoading] = useState(false);
 
   const fabRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -74,6 +77,21 @@ export function ChatFAB({ machines }: ChatFABProps) {
     setSelectedMachine(machineId);
     setShowPrescription(true);
   }, []);
+
+  const perguntar = useCallback(async () => {
+    const trimmed = question.trim();
+    if (!trimmed || copilotLoading) return;
+    setCopilotLoading(true);
+    try {
+      const response = await fetch('/api/copilot/', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ question: trimmed }) });
+      const payload = await response.json();
+      setCopilotReply(response.ok ? payload.answer : payload.detail || 'Não foi possível consultar as fontes autorizadas.');
+    } catch {
+      setCopilotReply('Não foi possível conectar ao copiloto agora.');
+    } finally {
+      setCopilotLoading(false);
+    }
+  }, [copilotLoading, question]);
 
   const sugestoes = useMemo(() => machineOptions.slice(0, MAX_SUGESTOES), [machineOptions]);
   const semFrota = machineOptions.length === 0;
@@ -151,6 +169,13 @@ export function ChatFAB({ machines }: ChatFABProps) {
                 Selecione uma máquina para consultar a prescrição operacional gerada a partir da
                 telemetria disponível.
               </p>
+
+              <form className="mt-3 grid gap-2" onSubmit={(event) => { event.preventDefault(); void perguntar(); }}>
+                <label htmlFor={`${PANEL_ID}-question`} className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--text-3)]">Pergunta fundamentada</label>
+                <textarea id={`${PANEL_ID}-question`} value={question} onChange={(event) => setQuestion(event.target.value)} rows={2} maxLength={2000} placeholder="Ex.: o que merece atenção agora?" className="w-full resize-none rounded-xl bg-[var(--panel-glass-mid)] p-3 text-xs text-[var(--text-1)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--ui-accent)]" />
+                <button type="submit" disabled={!question.trim() || copilotLoading} className="btn-brand min-h-9 rounded-xl px-3 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50">{copilotLoading ? 'Consultando fontes…' : 'Consultar fontes'}</button>
+              </form>
+              {copilotReply && <div className="mt-3 whitespace-pre-wrap rounded-xl bg-[var(--panel-glass-mid)] p-3 text-xs leading-relaxed text-[var(--text-2)]" aria-live="polite">{copilotReply}</div>}
 
               {offline && (
                 <p className="mt-3 flex items-start gap-2 rounded-xl bg-[color:var(--status-atencao)]/10 p-2.5 text-[11px] leading-relaxed text-[color:var(--status-atencao)]">

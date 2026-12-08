@@ -1,0 +1,6 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["spec_version", "input", "window", "operations", "features", "fft", "tolerances"],
+  "properties": {"spec_version": {"const": "fieldnode.features.v1"}, "features": {"type": "array", "minItems": 10}, "fft": {"type": "object"}}
+}

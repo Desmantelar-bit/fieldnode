@@ -123,6 +123,43 @@ independentes de 14 dias. Nenhum resultado deve ser preenchido como zero ou
 estimado como medido. A campanha só começa quando o checklist de prontidão for
 atendido; falha que invalide a continuidade cria novo `soak_id`.
 
+## S15-T1 · fundação de campanha de dados
+
+**Status:** SOFTWARE IMPLEMENTADO; COLETA FÍSICA PENDENTE
+
+O contrato versionado está em `data/campaign/manifest.json`, com validação de
+origem, intervalos, rótulos, revisores, hashes SHA-256 e relatório de qualidade
+em `ml/campaign.py`. O manifesto permanece com zero sessões próprias de motor
+real confirmadas. A meta de cinco sessões, 20 horas e duas revisões
+independentes só pode ser encerrada com evidência externa verificável.
+
+## S15-T2 · harness de falhas controladas
+
+**Status:** HARNESS DE SOFTWARE IMPLEMENTADO; RIG FÍSICO PENDENTE
+
+`ml/rig.py` cobre quatro cenários sintéticos, seeds reproduzíveis, baseline,
+marcadores, hash de configuração e comparação numérica. Todos os resultados são
+`SIMULATED`; não há declaração de validação física. Motor, sensores, proteção,
+avaliação de risco e supervisão profissional continuam fora do checkout atual.
+
+## S15-T3 · paridade de features
+
+**Status:** IMPLEMENTAÇÃO PYTHON/C++ E VETORES CRIADOS; TESTE NATIVO PENDENTE DE COMPILAÇÃO
+
+O contrato está em `ml/features/spec_v1.json`, com vetores compartilhados e
+testes Python. O C++ foi preparado no diretório de features e ligado ao teste
+nativo. A execução PlatformIO continua dependente do ambiente e das bibliotecas
+disponíveis; nenhuma paridade física ou embarcada foi declarada.
+
+## S15-T4 · resíduo térmico contextual
+
+**Status:** PIPELINE EXPERIMENTAL IMPLEMENTADO; DADOS REAIS E CALIBRAÇÃO PENDENTES
+
+O modelo por componente usa somente observações normais, suporta split por sessão,
+intervalo superior e estado `FORA_DA_DISTRIBUICAO`. Os testes são sintéticos.
+Não há resultado real de falso alarme, tempo até detecção ou desempenho por
+componente neste checkout.
+
 ## P1 - validar S14-T11 e S14-T12 fora do software
 
 **ID:** HUM-S14-T11-T12-01

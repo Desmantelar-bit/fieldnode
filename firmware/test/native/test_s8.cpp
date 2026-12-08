@@ -13,6 +13,7 @@
 #include "local_alarm.h"
 #include "prescricao_curta.h"
 #include "spc.h"
+#include "features_contract.h"
 
 void test_rpm_and_gps();
 
@@ -52,6 +53,24 @@ void test_vibration_features() {
   TEST_ASSERT_TRUE(gaussian_features.valid);
   TEST_ASSERT_FLOAT_WITHIN(0.15F, 3.0F, gaussian_features.kurtosis);
   TEST_ASSERT_FALSE(fieldnode::compute_vibration_features(nullptr, 0).valid);
+}
+
+void test_feature_contract_golden_vectors() {
+  using fieldnode::features_contract::extract;
+  const float sine[] = {0, 1, 0, -1, 0, 1, 0, -1};
+  const auto sine_result = extract(sine, 8, 8.0F);
+  TEST_ASSERT_TRUE(sine_result.valid);
+  TEST_ASSERT_FLOAT_WITHIN(0.00001F, 0.70710678F, sine_result.rms);
+  TEST_ASSERT_FLOAT_WITHIN(0.00001F, 1.41421356F, sine_result.crest);
+  TEST_ASSERT_FLOAT_WITHIN(0.00001F, 2.0F, sine_result.kurtosis_pearson);
+  TEST_ASSERT_FLOAT_WITHIN(0.0001F, 1.0823542F, sine_result.energy_bands[1]);
+
+  const float impulse[] = {0, 0, 0, 1, 0, 0, 0, 0};
+  const auto impulse_result = extract(impulse, 8, 8.0F);
+  TEST_ASSERT_TRUE(impulse_result.valid);
+  TEST_ASSERT_FLOAT_WITHIN(0.00001F, 2.64575131F, impulse_result.crest);
+  TEST_ASSERT_FLOAT_WITHIN(0.00001F, 6.14285714F, impulse_result.kurtosis_pearson);
+  TEST_ASSERT_FALSE(extract(nullptr, 8, 8.0F).valid);
 }
 
 void test_clock_policy() {

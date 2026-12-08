@@ -14,9 +14,11 @@ import { SkeletonGrid } from "@/components/SkeletonGrid";
 import { AttentionStrip } from "@/components/AttentionStrip";
 import { HeatGrid } from "@/components/HeatGrid";
 import { SyncPanel } from "@/components/SyncPanel";
+import { FalseAlarmCurve } from "@/components/FalseAlarmCurve";
 
 type FleetStatus = Awaited<ReturnType<typeof telemetryService.getFleetStatus>>;
 type TelemetryReadings = Awaited<ReturnType<typeof telemetryService.getLatestReadings>>;
+type FeedbackCurve = { round_id: string; false_alarm_per_hour: number | null; actionable_percent: number | null; valid_feedback: number; sufficient: boolean };
 
 export default function DashboardPage() {
   const [machines, setMachines] = useState<FleetStatus>([]);
@@ -24,6 +26,7 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [telemetryFreshness, setTelemetryFreshness] = useState<'recent' | 'stale' | 'unknown'>('unknown');
+  const [feedbackCurve, setFeedbackCurve] = useState<FeedbackCurve[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -48,6 +51,7 @@ export default function DashboardPage() {
       }
     }
     load();
+    fetch('/api/feedback/curve/', { credentials: 'same-origin', cache: 'no-store' }).then((response) => response.ok ? response.json() : null).then((payload) => { if (active && payload?.curve) setFeedbackCurve(payload.curve); }).catch(() => undefined);
     const fleetInterval = window.setInterval(load, 30000);
     const refreshStatus = async () => {
       try {
@@ -113,6 +117,7 @@ export default function DashboardPage() {
         <AttentionStrip />
         <HeatGrid />
         <DashboardMachineData machines={machines} initialReadings={readings} />
+        <FalseAlarmCurve data={feedbackCurve} />
         <SyncPanel />
 
         <section aria-label="Resumo da frota">

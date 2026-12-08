@@ -1,0 +1,20 @@
+# Regras propostas para o rig. Sem revisão técnica verificável, permanecem
+# rascunho e não entram em prescrição de produção.
+- id: sensor_temp_travado
+  nome: Sensor de temperatura possivelmente travado
+  descricao: A temperatura permanece repetida enquanto o regime muda.
+  componentes: [sensor_temperatura]
+  sintomas:
+    - {campo: temperatura, condicao: "valor_repetido >= 30", peso: 0.50}
+  condicoes: []
+  regimes_compativeis: [marcha_lenta, trabalhando, deslocamento]
+  dtc_spn: []
+  evidencias_favor: [temperatura repetida em janela recente]
+  evidencias_contra: [variação de rpm compatível com mudança de carga]
+  dados_necessarios: [temperatura, rpm, historico]
+  verificacoes: [conferir conector da sonda, comparar com sonda redundante]
+  limitacoes: [regra proposta e testada somente em rig sintético]
+  revisado_por: null
+  revisao_em: null
+  versao: 1
+  status: rascunho

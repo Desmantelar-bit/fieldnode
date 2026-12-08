@@ -1,84 +1,57 @@
-"""Executa o benchmark sintético fixado sem usar seus rótulos no treino."""
-
+"""Executa S15-T5 com sessões sintéticas separadas temporalmente."""
 from __future__ import annotations
 
-import hashlib
-import json
-import os
 from pathlib import Path
 
 import numpy as np
-from sklearn.ensemble import IsolationForest
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "setup.settings")
-try:
-    import django
-    django.setup()
-except Exception:
-    pass
-
-from api_tcc.services.anomaly_detection import detect_many_from_history
-from .scenarios import SCENARIO_FACTORIES, _base
-from .metrics import metricas, tempo_ate_deteccao
+from .compare import Session, evaluate
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURE = ROOT / "ml" / "eval" / "fixtures" / "benchmark_v1.json"
 REPORT = ROOT / "docs" / "AVALIACAO_ANOMALIA.md"
-SEEDS = tuple(range(20))
 
 
-def _train(seed):
-    training = _base(10_000 + seed, 500)
-    values = training[["temperatura", "vibracao", "rpm"]].to_numpy(float)
-    mean = values.mean(axis=0)
-    std = np.where(values.std(axis=0) > 1e-9, values.std(axis=0), 1.0)
-    model = IsolationForest(n_estimators=20, contamination=0.05, random_state=42)
-    model.fit((values - mean) / std)
-    dataset_hash = hashlib.sha256(values.tobytes()).hexdigest()
-    scores = model.decision_function((values - mean) / std)
-    return values, model, {"scale_mean": mean.tolist(), "scale_std": std.tolist(), "training_scores": scores.tolist(),
-                           "model_version": "synthetic-if-v1", "dataset_hash": dataset_hash}
+def synthetic_sessions(seed=42):
+    rng = np.random.default_rng(seed)
+    sessions = []
+    for index in range(6):
+        n = 120
+        times = np.datetime64("2026-01-01T00:00:00", "s") + np.arange(n, dtype="timedelta64[s]") + np.timedelta64(index, "D")
+        X = np.column_stack((rng.normal(70, 1.0, n), rng.normal(1.0, .05, n), rng.normal(1700, 25, n)))
+        y = np.zeros(n, dtype=int)
+        if index >= 4:
+            X[80:, 0] += 25
+            y[80:] = 1
+        sessions.append(Session(f"SYNTH-S15-{index:02d}", times[0], X, y, times))
+    return sessions
 
 
-def evaluate_one(factory, seed):
-    scenario = factory(seed)
-    history, model, metadata = _train(seed)
-    readings = scenario.serie[["temperatura", "vibracao", "rpm"]].to_numpy(float)
-    detected = detect_many_from_history(history, readings, model=model, metadata=metadata)
-    results = []
-    for row, result in zip(scenario.serie.itertuples(index=False), detected):
-        results.append({"event_time": row.event_time, "is_anomaly": result.is_anomaly,
-                        "score": result.anomaly_score, "method": result.detection_method,
-                        "model_version": metadata["model_version"]})
-    observed = (scenario.serie.event_time.max() - scenario.serie.event_time.min()).total_seconds()
-    values = metricas([r["is_anomaly"] for r in results], scenario.rotulo, observed)
-    values["tempo_ate_deteccao_s"] = tempo_ate_deteccao(results, scenario.rotulo)
-    values.update(nome=scenario.nome, esperado=scenario.esperado,
-                  detection_method=results[0]["method"], model_version=metadata["model_version"])
-    return values
-
-
-def _fmt(value):
-    return "n/d" if value is None else f"{value:.3f}"
+def _cell(value):
+    return "N/A" if value is None else f"{value:.4f}"
 
 
 def main():
-    results = [evaluate_one(factory, seed) for factory in SCENARIO_FACTORIES for seed in SEEDS]
-    groups = {}
-    for item in results:
-        groups.setdefault(item["nome"], []).append(item)
-    lines = ["# Avaliação de anomalias", "", "**Métrica de teste sintético, não de campo.**", "",
-             "Benchmark fixado: `benchmark_v1`; 8 cenários × 20 sementes.",
-             "O treino usa uma série normal independente por semente e não lê os rótulos de avaliação.", "",
-             "| Cenário | Execuções | TP | FP | FN | TN | Precisão média | Recall médio | F1 médio | FP/h média | Método | Versão |",
-             "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|"]
-    for name, items in groups.items():
-        def avg(key):
-            values = [x[key] for x in items if x[key] is not None]
-            return None if not values else float(np.mean(values))
-        lines.append(f"| {name} | {len(items)} | {sum(x['tp'] for x in items)} | {sum(x['fp'] for x in items)} | {sum(x['fn'] for x in items)} | {sum(x['tn'] for x in items)} | {_fmt(avg('precision'))} | {_fmt(avg('recall'))} | {_fmt(avg('f1'))} | {_fmt(avg('false_positive_per_hour'))} | {items[0]['detection_method']} | {items[0]['model_version']} |")
-    lines.extend(["", "## Limitações", "", "Os dados são sintéticos e servem para verificar determinismo, contrato e cálculo das métricas. Não são validação de campo, não medem falha mecânica e não autorizam afirmar previsão de falhas.", "", "A lacuna de comunicação é tratada como caso de observabilidade; ausência de leitura não é convertida silenciosamente em normalidade."])
-    REPORT.parent.mkdir(parents=True, exist_ok=True)
+    result = evaluate(synthetic_sessions())
+    lines = [
+        "# Avaliação de detectores de anomalia", "",
+        "> Estado: **TESTADO COM DADOS SINTÉTICOS**. O manifesto `data/campaign/manifest.json` não contém sessões reais; esta execução valida o protocolo, não o desempenho em máquina real.", "",
+        "## S15-T5 | protocolo", "",
+        "As sessões foram ordenadas por tempo e divididas inteiras em A (treino), B (threshold) e C (teste intocado). Nenhuma janela foi embaralhada entre conjuntos. O treino usa somente rótulos normais de A. ICs são bootstrap por sessão, semente 42, 1000 reamostragens.", "",
+        f"- A: `{', '.join(result['split']['A'])}`", f"- B: `{', '.join(result['split']['B'])}`", f"- C: `{', '.join(result['split']['C'])}`", "- Métricas: PR-AUC, recall@FPR=5%, falsos alarmes/hora, TTD e taxa de sessões detectadas.", "",
+        "| Detector | Estado | PR-AUC | Recall@FPR | FP/h | TTD (s) | IC por sessão |", "|---|---|---:|---:|---:|---:|---|",
+    ]
+    executed = []
+    for name, item in result["results"].items():
+        if item["status"] != "EXECUTADO":
+            lines.append(f"| {name} | {item['status']} | N/A | N/A | N/A | N/A | {item['reason']} |")
+            continue
+        executed.append((name, item["metrics"]))
+        metrics = item["metrics"]
+        ci = item["bootstrap"]
+        ci_text = f"n={ci['n_sessions']}; PR [{_cell(ci['pr_auc']['low'])}, {_cell(ci['pr_auc']['high'])}]" if ci.get("pr_auc") else "N/A"
+        lines.append(f"| {name} | EXECUTADO | {_cell(metrics['pr_auc'])} | {_cell(metrics['recall_at_fpr'])} | {_cell(metrics['false_alarm_per_hour'])} | {_cell(metrics['ttd_seconds'])} | {ci_text} |")
+    champion = max(executed, key=lambda pair: (-1 if pair[1]["pr_auc"] is None else pair[1]["pr_auc"], -pair[1]["false_alarm_per_hour"]))[0] if executed else "N/A"
+    lines += ["", "## D-39 e decisão", "", f"No conjunto **sintético**, o maior PR-AUC entre os executados foi `{champion}`. D-39 exige PR-AUC pelo menos igual ao campeão, falsos alarmes não maiores e TTD até 10% maior; empate não autoriza trocar o baseline sem evidência adicional.", "", "O autoencoder é `BLOQUEADO` nesta execução porque PyTorch e ONNX Runtime não estão instalados. Portanto não há paridade ONNX, latência de gateway nem decisão de adoção neural. O baseline determinístico continua sendo o contrato de segurança.", "", "## S15-T6 | estado", "", "- Arquitetura 1D-conv e exportador: implementados em `ml/models/autoencoder.py` e `ml/export_onnx.py`.", "- Paridade PyTorch × ONNX: NÃO VERIFICADA, dependências ausentes.", "- Benchmark host: NÃO EXECUTADO sem runtime ONNX.", "- Benchmark gateway: BLOQUEADO_POR_HARDWARE; nenhum gateway físico foi identificado nesta execução.", "", "## Limitações", "", "Não há sessões reais no manifesto, nem horas reais acumuladas, nem gateway físico disponível. Os dados usados aqui são gerados pelo runner e permanecem explicitamente sintéticos. ICs com duas sessões de teste são largos e exploratórios; não sustentam conclusão sobre operação real.", "", "## Reprodução", "", "```text", "make eval", "```"]
     REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Relatório escrito em {REPORT}")
 

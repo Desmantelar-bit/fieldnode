@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FieldNode campaign manifest v1",
+  "type": "object",
+  "required": ["schema_version", "sessions"],
+  "properties": {
+    "schema_version": {"const": "campaign.v1"},
+    "sessions": {"type": "array"}
+  }
+}

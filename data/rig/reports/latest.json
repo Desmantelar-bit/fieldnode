@@ -1,0 +1,82 @@
+{
+  "schema_version": "rig-report.v1",
+  "dataset_type": "SIMULATED",
+  "experiments": [
+    {
+      "experiment_id": "EXP-desbalanceamento_simulado-42",
+      "dataset_type": "SIMULATED",
+      "baseline": {
+        "rms": 0.03983492803932059,
+        "peak": 0.11768804341430161,
+        "kurtosis_pearson": 3.0132461745006496
+      },
+      "scenario": {
+        "rms": 0.40644975949154033,
+        "peak": 0.7761632843940445,
+        "kurtosis_pearson": 1.8419739389903835
+      },
+      "feature_status": "OK",
+      "delta_rms": 0.36661483145221974,
+      "limitations": [
+        "resultado sintético; não é validação física",
+        "tempo até limite experimental não é vida útil restante"
+      ]
+    },
+    {
+      "experiment_id": "EXP-variacao_termica_simulada-42",
+      "dataset_type": "SIMULATED",
+      "baseline": {
+        "rms": 0.03983492803932059,
+        "peak": 0.11768804341430161,
+        "kurtosis_pearson": 3.0132461745006496
+      },
+      "scenario": {
+        "rms": 0.04033828105610243,
+        "peak": 0.1292634666812813,
+        "kurtosis_pearson": 3.0009658193822304
+      },
+      "feature_status": "OK",
+      "delta_rms": 0.0005033530167818448,
+      "limitations": [
+        "resultado sintético; não é validação física",
+        "tempo até limite experimental não é vida útil restante"
+      ]
+    },
+    {
+      "experiment_id": "EXP-sensor_degradado_simulado-42",
+      "dataset_type": "SIMULATED",
+      "baseline": {
+        "rms": 0.03983492803932059,
+        "peak": 0.11768804341430161,
+        "kurtosis_pearson": 3.0132461745006496
+      },
+      "scenario": null,
+      "feature_status": "INCONCLUSIVE: janela sem variância",
+      "delta_rms": null,
+      "limitations": [
+        "resultado sintético; não é validação física",
+        "tempo até limite experimental não é vida útil restante"
+      ]
+    },
+    {
+      "experiment_id": "EXP-degradacao_progressiva_simulada-42",
+      "dataset_type": "SIMULATED",
+      "baseline": {
+        "rms": 0.03983492803932059,
+        "peak": 0.11768804341430161,
+        "kurtosis_pearson": 3.0132461745006496
+      },
+      "scenario": {
+        "rms": 0.2063516635087669,
+        "peak": 0.43977439550515585,
+        "kurtosis_pearson": 1.9309585561248206
+      },
+      "feature_status": "OK",
+      "delta_rms": 0.16651673546944631,
+      "limitations": [
+        "resultado sintético; não é validação física",
+        "tempo até limite experimental não é vida útil restante"
+      ]
+    }
+  ]
+}

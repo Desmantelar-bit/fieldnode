@@ -4,6 +4,7 @@
 #include "telemetry_core.h"
 
 void test_vibration_features();
+void test_feature_contract_golden_vectors();
 void test_clock_policy();
 void test_espnow_frame_crc_and_size();
 void test_j1939_pgn_and_parameters();
@@ -39,6 +40,7 @@ int run_all_tests() {
   RUN_TEST(test_severity_boundaries);
   RUN_TEST(test_sample_validation_and_sequence);
   RUN_TEST(test_vibration_features);
+  RUN_TEST(test_feature_contract_golden_vectors);
   RUN_TEST(test_clock_policy);
   RUN_TEST(test_espnow_frame_crc_and_size);
   RUN_TEST(test_j1939_pgn_and_parameters);

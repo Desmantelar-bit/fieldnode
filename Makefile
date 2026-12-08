@@ -1,6 +1,6 @@
 PYTHON ?= python
 
-.PHONY: eval eval-public mule-demo mule-demo-clean test-backend test-mysql lint test-front test-firmware ci-local docs-status gateway-up edge-up edge-down edge-status edge-logs edge-preflight edge-backup edge-storage cloud-up preflight demo-reset save-demo-images load-explain
+.PHONY: eval eval-public campaign-validate campaign-quality campaign-hash-check rig-simulate feature-test residual-test test-s15 mule-demo mule-demo-clean test-backend test-mysql lint test-front test-firmware ci-local docs-status gateway-up edge-up edge-down edge-status edge-logs edge-preflight edge-backup edge-storage cloud-up preflight demo-reset save-demo-images load-explain
 
 test-backend:
 	$(PYTHON) manage.py migrate --noinput
@@ -30,6 +30,27 @@ eval:
 
 eval-public:
 	$(PYTHON) -m ml.eval.public_dataset $(PUBLIC_DATASET_ARGS)
+
+campaign-validate:
+	$(PYTHON) -m ml.campaign data/campaign/manifest.json
+
+campaign-quality:
+	$(PYTHON) -m ml.campaign data/campaign/manifest.json --quality
+
+campaign-hash-check:
+	$(PYTHON) -m ml.campaign data/campaign/manifest.json --hash-check
+
+rig-simulate:
+	$(PYTHON) -m ml.rig --seed 42 --output data/rig/reports/latest.json
+
+test-s15:
+	$(PYTHON) -m pytest tests/test_s15_data_foundation.py
+
+feature-test:
+	$(PYTHON) -m pytest tests/test_s15_features_residual.py -q
+
+residual-test:
+	$(PYTHON) -m pytest tests/test_s15_features_residual.py -q
 
 mule-demo:
 	powershell -ExecutionPolicy Bypass -File scripts/mule_demo.ps1

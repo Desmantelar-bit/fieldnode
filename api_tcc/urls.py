@@ -21,6 +21,7 @@ from api_tcc.api.views_decisions import DecisionListView
 from api_tcc.api.views_search import GlobalSearchView
 from api_tcc.api.views_attention import AttentionSummaryView
 from api_tcc.api.views_assistant import AssistantToolView
+from api_tcc.api.views_copilot import CopilotView, CopilotProposalApproveView, FeedbackCurveView
 from api_tcc.api.views_prescricao import LegacyMachineDecisionView
 from api_tcc.api.views_workorders import WorkOrderDetailView, WorkOrderExportView, WorkOrderListView, ThresholdOverrideView
 from api_tcc.api.views_operation_graph import OperationGraphView, OperationGraphImportView
@@ -76,6 +77,9 @@ urlpatterns = [
     path("events/heatmap/", EventHeatmapView.as_view(), name="events-heatmap"),
     path("attention/summary/", AttentionSummaryView.as_view(), name="attention-summary"),
     path("assistant/tools/", AssistantToolView.as_view(), name="assistant-tools"),
+    path("copilot/", CopilotView.as_view(), name="copilot"),
+    path("copilot/proposals/<uuid:proposal_id>/approve/", CopilotProposalApproveView.as_view(), name="copilot-proposal-approve"),
+    path("feedback/curve/", FeedbackCurveView.as_view(), name="feedback-curve"),
     path("events/<uuid:event_id>/", EventDetailView.as_view(), name="event-detail"),
     path("events/<uuid:event_id>/consequence/", ConsequenceAssessmentView.as_view(), name="event-consequence"),
     path("incidents/", IncidentListView.as_view(), name="incidents-list"),

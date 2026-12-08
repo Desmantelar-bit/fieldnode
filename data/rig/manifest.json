@@ -1,0 +1,7 @@
+{
+  "schema_version": "rig.v1",
+  "rig_id": "FIELDNODE-S15-SOFTWARE-HARNESS",
+  "status": "SOFTWARE_SIMULATION_ONLY",
+  "physical_validation": "PENDING",
+  "experiments": []
+}

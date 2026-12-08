@@ -1,0 +1,320 @@
+{
+  "task": "S15-T15",
+  "status": "PASS",
+  "environment": {
+    "wan": "simulated_block",
+    "synthetic_data": true,
+    "artifact": "C:\\Users\\Usuario\\fieldnode\\media\\models\\anomaly_ML-PERFORMANCE_20261004T215044458881Z.pkl"
+  },
+  "runs": [
+    {
+      "run": 1,
+      "passed": true,
+      "duration_ms": 175.37,
+      "steps": [
+        {
+          "scenario": "wan_indisponivel",
+          "expected": "offline",
+          "observed": "offline",
+          "passed": true,
+          "evidence": {
+            "transport": "blocked_in_process",
+            "reason": "WAN simulada indisponível por contrato do runner"
+          },
+          "timestamp": "2026-12-08T18:28:27.411437+00:00"
+        },
+        {
+          "scenario": "200_leituras",
+          "expected": "persisted_200",
+          "observed": "persisted_200",
+          "passed": true,
+          "evidence": {
+            "generated": 200,
+            "persisted": 200,
+            "after_replay": 200,
+            "duplicates": 200
+          },
+          "timestamp": "2026-12-08T18:28:27.419057+00:00"
+        },
+        {
+          "scenario": "inferencia_local",
+          "expected": "score_explicacao_prescricao",
+          "observed": "score_explicacao_prescricao",
+          "passed": true,
+          "evidence": {
+            "result": {
+              "score": 0.5,
+              "is_anomaly": false,
+              "explanation": "Isolation Forest sinalizou desvio em rpm; confirmar sensor e condição operacional.",
+              "prescription": "Inspecionar a condição indicada e confirmar com evidência independente; não agir somente pelo score.",
+              "method": "ISOLATION_FOREST"
+            },
+            "artifact": "C:\\Users\\Usuario\\fieldnode\\media\\models\\anomaly_ML-PERFORMANCE_20261004T215044458881Z.pkl",
+            "sha256": "a3ca15daf2ac46aa5af8db6fb9c9599c27ef63bef6abab454f2dbef5f5694cbb"
+          },
+          "timestamp": "2026-12-08T18:28:27.547667+00:00"
+        },
+        {
+          "scenario": "copiloto_offline",
+          "expected": "template",
+          "observed": "template",
+          "passed": true,
+          "evidence": {
+            "provider": "template",
+            "text": "Sem provedor externo: use o score local, a explicação registrada e confirme a condição no equipamento."
+          },
+          "timestamp": "2026-12-08T18:28:27.547702+00:00"
+        },
+        {
+          "scenario": "modelo_removido",
+          "expected": "modelo_ausente",
+          "observed": "modelo_ausente",
+          "passed": true,
+          "evidence": {
+            "fallback": "indisponivel",
+            "path": "C:\\Users\\Usuario\\AppData\\Local\\Temp\\fieldnode-s15-t15-q28w1xx8\\run-1\\missing.pkl"
+          },
+          "timestamp": "2026-12-08T18:28:27.547812+00:00"
+        },
+        {
+          "scenario": "modelo_corrompido",
+          "expected": "modelo_invalido",
+          "observed": "modelo_invalido",
+          "passed": true,
+          "evidence": {
+            "reason": "KeyError"
+          },
+          "timestamp": "2026-12-08T18:28:27.550209+00:00"
+        },
+        {
+          "scenario": "janela_curta",
+          "expected": "dados_insuficientes",
+          "observed": "dados_insuficientes",
+          "passed": true,
+          "evidence": {
+            "required": 2,
+            "received": 1
+          },
+          "timestamp": "2026-12-08T18:28:27.550228+00:00"
+        },
+        {
+          "scenario": "reboot_persistencia",
+          "expected": "estado_preservado",
+          "observed": "estado_preservado",
+          "passed": true,
+          "evidence": {
+            "readings": 200,
+            "model_sha256": "a3ca15daf2ac46aa5af8db6fb9c9599c27ef63bef6abab454f2dbef5f5694cbb"
+          },
+          "timestamp": "2026-12-08T18:28:27.557547+00:00"
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "passed": true,
+      "duration_ms": 145.42,
+      "steps": [
+        {
+          "scenario": "wan_indisponivel",
+          "expected": "offline",
+          "observed": "offline",
+          "passed": true,
+          "evidence": {
+            "transport": "blocked_in_process",
+            "reason": "WAN simulada indisponível por contrato do runner"
+          },
+          "timestamp": "2026-12-08T18:28:27.569642+00:00"
+        },
+        {
+          "scenario": "200_leituras",
+          "expected": "persisted_200",
+          "observed": "persisted_200",
+          "passed": true,
+          "evidence": {
+            "generated": 200,
+            "persisted": 200,
+            "after_replay": 200,
+            "duplicates": 200
+          },
+          "timestamp": "2026-12-08T18:28:27.578778+00:00"
+        },
+        {
+          "scenario": "inferencia_local",
+          "expected": "score_explicacao_prescricao",
+          "observed": "score_explicacao_prescricao",
+          "passed": true,
+          "evidence": {
+            "result": {
+              "score": 0.5,
+              "is_anomaly": false,
+              "explanation": "Isolation Forest sinalizou desvio em rpm; confirmar sensor e condição operacional.",
+              "prescription": "Inspecionar a condição indicada e confirmar com evidência independente; não agir somente pelo score.",
+              "method": "ISOLATION_FOREST"
+            },
+            "artifact": "C:\\Users\\Usuario\\fieldnode\\media\\models\\anomaly_ML-PERFORMANCE_20261004T215044458881Z.pkl",
+            "sha256": "a3ca15daf2ac46aa5af8db6fb9c9599c27ef63bef6abab454f2dbef5f5694cbb"
+          },
+          "timestamp": "2026-12-08T18:28:27.694922+00:00"
+        },
+        {
+          "scenario": "copiloto_offline",
+          "expected": "template",
+          "observed": "template",
+          "passed": true,
+          "evidence": {
+            "provider": "template",
+            "text": "Sem provedor externo: use o score local, a explicação registrada e confirme a condição no equipamento."
+          },
+          "timestamp": "2026-12-08T18:28:27.694949+00:00"
+        },
+        {
+          "scenario": "modelo_removido",
+          "expected": "modelo_ausente",
+          "observed": "modelo_ausente",
+          "passed": true,
+          "evidence": {
+            "fallback": "indisponivel",
+            "path": "C:\\Users\\Usuario\\AppData\\Local\\Temp\\fieldnode-s15-t15-q28w1xx8\\run-2\\missing.pkl"
+          },
+          "timestamp": "2026-12-08T18:28:27.695034+00:00"
+        },
+        {
+          "scenario": "modelo_corrompido",
+          "expected": "modelo_invalido",
+          "observed": "modelo_invalido",
+          "passed": true,
+          "evidence": {
+            "reason": "KeyError"
+          },
+          "timestamp": "2026-12-08T18:28:27.696341+00:00"
+        },
+        {
+          "scenario": "janela_curta",
+          "expected": "dados_insuficientes",
+          "observed": "dados_insuficientes",
+          "passed": true,
+          "evidence": {
+            "required": 2,
+            "received": 1
+          },
+          "timestamp": "2026-12-08T18:28:27.696356+00:00"
+        },
+        {
+          "scenario": "reboot_persistencia",
+          "expected": "estado_preservado",
+          "observed": "estado_preservado",
+          "passed": true,
+          "evidence": {
+            "readings": 200,
+            "model_sha256": "a3ca15daf2ac46aa5af8db6fb9c9599c27ef63bef6abab454f2dbef5f5694cbb"
+          },
+          "timestamp": "2026-12-08T18:28:27.703333+00:00"
+        }
+      ]
+    },
+    {
+      "run": 3,
+      "passed": true,
+      "duration_ms": 140.92,
+      "steps": [
+        {
+          "scenario": "wan_indisponivel",
+          "expected": "offline",
+          "observed": "offline",
+          "passed": true,
+          "evidence": {
+            "transport": "blocked_in_process",
+            "reason": "WAN simulada indisponível por contrato do runner"
+          },
+          "timestamp": "2026-12-08T18:28:27.718663+00:00"
+        },
+        {
+          "scenario": "200_leituras",
+          "expected": "persisted_200",
+          "observed": "persisted_200",
+          "passed": true,
+          "evidence": {
+            "generated": 200,
+            "persisted": 200,
+            "after_replay": 200,
+            "duplicates": 200
+          },
+          "timestamp": "2026-12-08T18:28:27.728619+00:00"
+        },
+        {
+          "scenario": "inferencia_local",
+          "expected": "score_explicacao_prescricao",
+          "observed": "score_explicacao_prescricao",
+          "passed": true,
+          "evidence": {
+            "result": {
+              "score": 0.5,
+              "is_anomaly": false,
+              "explanation": "Isolation Forest sinalizou desvio em rpm; confirmar sensor e condição operacional.",
+              "prescription": "Inspecionar a condição indicada e confirmar com evidência independente; não agir somente pelo score.",
+              "method": "ISOLATION_FOREST"
+            },
+            "artifact": "C:\\Users\\Usuario\\fieldnode\\media\\models\\anomaly_ML-PERFORMANCE_20261004T215044458881Z.pkl",
+            "sha256": "a3ca15daf2ac46aa5af8db6fb9c9599c27ef63bef6abab454f2dbef5f5694cbb"
+          },
+          "timestamp": "2026-12-08T18:28:27.832873+00:00"
+        },
+        {
+          "scenario": "copiloto_offline",
+          "expected": "template",
+          "observed": "template",
+          "passed": true,
+          "evidence": {
+            "provider": "template",
+            "text": "Sem provedor externo: use o score local, a explicação registrada e confirme a condição no equipamento."
+          },
+          "timestamp": "2026-12-08T18:28:27.832890+00:00"
+        },
+        {
+          "scenario": "modelo_removido",
+          "expected": "modelo_ausente",
+          "observed": "modelo_ausente",
+          "passed": true,
+          "evidence": {
+            "fallback": "indisponivel",
+            "path": "C:\\Users\\Usuario\\AppData\\Local\\Temp\\fieldnode-s15-t15-q28w1xx8\\run-3\\missing.pkl"
+          },
+          "timestamp": "2026-12-08T18:28:27.832946+00:00"
+        },
+        {
+          "scenario": "modelo_corrompido",
+          "expected": "modelo_invalido",
+          "observed": "modelo_invalido",
+          "passed": true,
+          "evidence": {
+            "reason": "KeyError"
+          },
+          "timestamp": "2026-12-08T18:28:27.837177+00:00"
+        },
+        {
+          "scenario": "janela_curta",
+          "expected": "dados_insuficientes",
+          "observed": "dados_insuficientes",
+          "passed": true,
+          "evidence": {
+            "required": 2,
+            "received": 1
+          },
+          "timestamp": "2026-12-08T18:28:27.837193+00:00"
+        },
+        {
+          "scenario": "reboot_persistencia",
+          "expected": "estado_preservado",
+          "observed": "estado_preservado",
+          "passed": true,
+          "evidence": {
+            "readings": 200,
+            "model_sha256": "a3ca15daf2ac46aa5af8db6fb9c9599c27ef63bef6abab454f2dbef5f5694cbb"
+          },
+          "timestamp": "2026-12-08T18:28:27.844660+00:00"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "spec_version": "fieldnode.features.v1",
+  "input": {"unit": "g", "sampling_rate_hz": 8.0, "window_size": 8, "step": 4, "numeric_type": "float64_reference"},
+  "window": {"alignment": "left_closed_right_open", "incomplete": "reject", "missing": "reject", "duplicate_timestamps": "reject", "timestamp_reference": "window_start"},
+  "operations": {"centered_signal": "x - mean(x)", "std": "population", "rms": "sqrt(mean(centered_signal^2))", "peak": "max(abs(centered_signal))", "crest": "peak / rms when rms > 1e-12", "kurtosis": "mean(centered_signal^4) / variance^2", "derivative": "mean(abs((x[i]-x[i-1]) * sampling_rate_hz))", "fft": "rfft(centered_signal * hann_periodic_endpoint_zero)"},
+  "features": [
+    {"name": "mean", "unit": "g", "source": "raw", "definition": "sum(x) / N"},
+    {"name": "std", "unit": "g", "source": "raw", "definition": "sqrt(sum((x-mean)^2) / N)"},
+    {"name": "minimum", "unit": "g", "source": "raw", "definition": "min(x)"},
+    {"name": "maximum", "unit": "g", "source": "raw", "definition": "max(x)"},
+    {"name": "derivative_abs_mean", "unit": "g/s", "source": "raw", "definition": "mean(abs((x[i]-x[i-1]) * fs))"},
+    {"name": "rms", "unit": "g", "source": "centered", "definition": "sqrt(mean(centered_signal^2))"},
+    {"name": "peak", "unit": "g", "source": "centered", "definition": "max(abs(centered_signal))"},
+    {"name": "crest", "unit": "ratio", "source": "centered", "definition": "peak / rms"},
+    {"name": "kurtosis_pearson", "unit": "ratio", "source": "centered", "definition": "mean(centered_signal^4) / variance^2"},
+    {"name": "energy_bands", "unit": "g2", "source": "hann_power_spectrum", "definition": "sum(abs(rfft(centered_signal*hann))^2)"}
+  ],
+  "fft": {"window": "hann", "window_definition": "0.5 - 0.5*cos(2*pi*i/(N-1))", "transform": "real_rfft", "power": "abs(complex_bin)^2", "normalization": "none", "band_lower_inclusive": true, "band_upper_exclusive": true, "bands_hz": [[0.0, 1.0], [1.0, 2.0], [2.0, 4.0]]},
+  "invalid": {"non_finite": "reject", "fs_non_positive": "reject", "window_too_short": "reject", "zero_variance": "return valid=false and crest/kurtosis=null"},
+  "tolerances": {"absolute": 0.00001, "relative": 0.0001, "fft_energy_absolute": 0.0001},
+  "dataset_split": "by session, never random rows by default",
+  "algorithm_version": "features-reference-1"
+}
