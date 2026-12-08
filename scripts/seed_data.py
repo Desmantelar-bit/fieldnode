@@ -42,36 +42,60 @@ from api_tcc.models import (  # noqa: E402
     AlturadoCorte,
     Colheitadeira,
     Combustivel,
+    Decision,
+    DeliveryHop,
     EstadodeMovimento,
+    Event,
+    Incident,
+    IncidentEvent,
+    LabeledWindow,
     LeituraTelemetria,
+    LinkSample,
+    Machine,
+    MachineDataHealth,
+    MachineLink,
+    MachineSpec,
+    MaintenanceRecord,
     Marca,
     Modelo,
     Operario,
     PressaodoCorte,
     PressaoPneus,
-    Prescricao,
+    Reevaluation,
     RegistroAnalise,
     StatusdeOperacao,
+    TelemetryAggregate,
     TempUmi_Ambiente,
     TemperaturaMaquina,
+    ThresholdOverride,
     Transbordo,
     UnidadedeMedida,
+    WorkOrder,
 )
+from api_tcc.services.decisions import criar_decision  # noqa: E402
 
-
-# ---------------------------------------------------------------------------
-# Cenário: simples
-# Reproduz o comportamento de scripts/popular_banco.py (aposentado).
-# 8 colheitadeiras, 12 leituras cada = 96 leituras totais. Dados fixos.
-# Limpa todas as tabelas antes de popular.
-# ---------------------------------------------------------------------------
 
 def _limpar_completo():
     """Remove todos os dados na ordem correta de dependências."""
     Transbordo.objects.all().delete()
-    Prescricao.objects.all().delete()
+    Reevaluation.objects.all().delete()
+    WorkOrder.objects.all().delete()
+    LabeledWindow.objects.all().delete()
+    Decision.objects.all().delete()
+    IncidentEvent.objects.all().delete()
+    Incident.objects.all().delete()
+    Event.objects.all().delete()
+    ThresholdOverride.objects.all().delete()
+    LinkSample.objects.all().delete()
+    MachineLink.objects.all().delete()
+    MachineSpec.objects.all().delete()
+    MaintenanceRecord.objects.all().delete()
+    MachineDataHealth.objects.all().delete()
+    TelemetryAggregate.objects.all().delete()
+    DeliveryHop.objects.all().delete()
     RegistroAnalise.objects.all().delete()
     LeituraTelemetria.objects.all().delete()
+    Machine.objects.all().delete()
     Colheitadeira.objects.all().delete()
     StatusdeOperacao.objects.all().delete()
     EstadodeMovimento.objects.all().delete()
@@ -251,8 +275,16 @@ def scenario_simples():
 
     leituras = []
     now = datetime.now(tz.utc)
+    machines = []
     for i in range(8):
         maquina, lat, lng = colheitadeiras[i]
+        machine_obj = Machine.objects.create(
+            external_code=maquina.maquina_id,
+            colheitadeira=maquina,
+            ativo=True,
+            is_demo=True,
+        )
+        machines.append(machine_obj)
         for j in range(12):
             ts          = now - timedelta(minutes=j * 10)
             temperatura = 75 + (i * 3 + j) % 8 * 2.5
@@ -264,6 +296,7 @@ def scenario_simples():
 
             leituras.append(LeituraTelemetria(
                 maquina_id=maquina.maquina_id,
+                machine=machine_obj,
                 device_id=maquina.maquina_id,
                 message_id=mid,
                 temperatura=round(temperatura, 1),
@@ -314,20 +347,41 @@ def scenario_simples():
     ]
 
     for i in range(8):
-        maquina, _, _ = colheitadeiras[i]
+        machine_obj = machines[i]
         titulo, descricao, status_presc = prescricoes[i]
-        Prescricao.objects.create(
-            colheitadeira=maquina,
-            titulo=titulo,
-            descricao=descricao,
-            status=status_presc,
+        reading = LeituraTelemetria.objects.filter(machine=machine_obj).order_by("-timestamp").first()
+        event_time = (reading.timestamp if reading else now).isoformat()
+        criar_decision(
+            machine=machine_obj,
+            texto=titulo,
+            acao_recomendada=descricao,
+            severidade=Event.Severidade.ATENCAO if status_list[i] == "atencao" else Event.Severidade.NORMAL,
+            status=Decision.Status.EXECUTADA if status_presc == "concluida" else Decision.Status.PENDENTE,
+            detalhes={
+                "schema": "decision.v1",
+                "observado": titulo,
+                "evidencias": [{
+                    "leitura_id": str(reading.id),
+                    "campo": "temperatura",
+                    "valor": float(reading.temperatura),
+                    "limiar": None,
+                    "event_time": event_time,
+                }],
+                "janela_analisada": {"inicio": event_time, "fim": event_time, "n_leituras": 1},
+                "qualidade_dado": {"evidence_quality": "boa", "fatores": []},
+                "regra": {"id": "SEED_SIMPLES", "versao": "1.0"},
+                "modelo": {"id": "seed-simples-v1", "score": None, "contribuinte": "temperatura"},
+                "dados_faltantes": [],
+                "horizonte_minutos": None,
+                "alternativas": [],
+            },
         )
 
     print("Banco populado com sucesso! (cenário: simples)")
     print(f"  Colheitadeiras : {Colheitadeira.objects.count()}")
     print(f"  Leituras       : {LeituraTelemetria.objects.count()}")
     print(f"  Análises       : {RegistroAnalise.objects.count()}")
-    print(f"  Prescrições    : {Prescricao.objects.count()}")
+    print(f"  Decisões       : {Decision.objects.count()}")
 
 
 # ---------------------------------------------------------------------------
