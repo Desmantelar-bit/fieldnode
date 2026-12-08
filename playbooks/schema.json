@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fieldnode.local/schemas/playbook.v1.json",
+  "title": "FieldNode Playbook v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "versao", "status", "regra_ids", "hipoteses_compativeis", "descricao", "governanca", "seguranca", "passos", "verificacao"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]+$"},
+    "versao": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+$"},
+    "status": {"enum": ["rascunho", "em_revisao", "revisado", "vigente", "reavaliacao", "aposentado"]},
+    "regra_ids": {"type": "array", "items": {"type": "string"}, "minItems": 1, "uniqueItems": true},
+    "hipoteses_compativeis": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "descricao": {"type": "string", "minLength": 1},
+    "governanca": {"$ref": "#/$defs/governanca"},
+    "seguranca": {"$ref": "#/$defs/seguranca"},
+    "passos": {"type": "array", "items": {"$ref": "#/$defs/passo"}, "uniqueItems": false},
+    "ferramentas": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "pecas": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "tempo_estimado_min": {"type": ["integer", "null"], "minimum": 0},
+    "verificacao": {"$ref": "#/$defs/verificacao"},
+    "hash_conteudo": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  },
+  "$defs": {
+    "governanca": {"type": "object", "additionalProperties": false, "required": ["autor", "revisado_por", "data_revisao", "validade_ate", "historico_revisao", "motivo_revisao", "fonte"], "properties": {"autor": {"type": "string"}, "revisado_por": {"type": ["string", "null"]}, "data_revisao": {"type": ["string", "null"]}, "validade_ate": {"type": ["string", "null"]}, "historico_revisao": {"type": "array"}, "motivo_revisao": {"type": "string"}, "fonte": {"type": "string"}}},
+    "seguranca": {"type": "object", "additionalProperties": false, "required": ["avisos", "restricoes", "condicoes_de_interrupcao", "escalonamento"], "properties": {"avisos": {"type": "array", "items": {"type": "string"}}, "restricoes": {"type": "array", "items": {"type": "string"}}, "condicoes_de_interrupcao": {"type": "array", "items": {"type": "string"}}, "escalonamento": {"type": "array", "items": {"type": "string"}}}},
+    "passo": {"type": "object", "additionalProperties": false, "required": ["id", "ordem", "descricao", "evidencias_exigidas"], "properties": {"id": {"type": "string"}, "ordem": {"type": "integer", "minimum": 1}, "descricao": {"type": "string", "minLength": 1}, "ferramentas": {"type": "array", "items": {"type": "string"}}, "pecas": {"type": "array", "items": {"type": "string"}}, "evidencias_exigidas": {"type": "array", "items": {"type": "string"}}, "independente": {"type": "boolean"}}},
+    "verificacao": {"type": "object", "additionalProperties": false, "required": ["criterios_verificacao", "janela_verificacao_min", "condicoes_de_falha", "escalar_se"], "properties": {"criterios_verificacao": {"type": "array", "items": {"type": "string"}, "minItems": 1}, "janela_verificacao_min": {"type": ["integer", "null"], "minimum": 0}, "condicoes_de_falha": {"type": "array", "items": {"type": "string"}}, "escalar_se": {"type": "array", "items": {"type": "string"}}}}
+  }
+}

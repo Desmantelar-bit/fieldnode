@@ -1,0 +1,31 @@
+{
+  "run_id": "verification-s16",
+  "started_at": "2026-12-08T21:10:00.495362+00:00",
+  "environment": "SOFTWARE_SIMULADO",
+  "classification": "ACEITE_SOFTWARE",
+  "contracts": {
+    "playbooks_total": 8,
+    "playbooks_vigentes": 0,
+    "models_available": true,
+    "selection_contract": true
+  },
+  "steps": [
+    {
+      "name": "preflight",
+      "status": "BLOCKED",
+      "details": "contratos carregados; sem mutação"
+    },
+    {
+      "name": "ciclo_integrado",
+      "status": "NOT_RUN",
+      "details": "requer dependências externas e playbook vigente"
+    }
+  ],
+  "blockers": [
+    "nenhum playbook vigente, revisado e válido disponível",
+    "aceite operacional pendente: ambiente não é gateway/bancada/campo real",
+    "operador independente, vídeo contínuo e mecânico parceiro precisam ser registrados fora do código",
+    "replicação em nuvem e ausência de duplicata precisam de destino verificável"
+  ],
+  "result": "BLOCKED"
+}

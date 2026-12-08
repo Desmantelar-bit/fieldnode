@@ -3,9 +3,11 @@ import hashlib
 import json
 from datetime import date, datetime
 from decimal import Decimal
+from django.db import transaction
 
 from api_tcc.correlation import get_correlation_id
 from api_tcc.models import AuditLog
+from api_tcc.services.chain import append as append_chain
 
 
 def _state_hash(value):
@@ -62,9 +64,16 @@ def record(action, obj, request=None, *, before=None, after=None, actor=None, re
     model = getattr(getattr(obj, "_meta", None), "label_lower", "") if obj is not None else ""
     object_id = str(getattr(obj, "pk", "")) if obj is not None else ""
     safe_metadata = metadata or {}
-    return AuditLog.objects.create(
-        actor=actor, action=action[:64], result=result[:24], metadata=safe_metadata,
-        object_type=model[:100], object_id=object_id[:100], ip=ip,
-        user_agent=user_agent, correlation_id=correlation_id[:100],
-        before_hash=_state_hash(before), after_hash=_state_hash(after),
-    )
+    with transaction.atomic():
+        entry = AuditLog.objects.create(
+            actor=actor, action=action[:64], result=result[:24], metadata=safe_metadata,
+            object_type=model[:100], object_id=object_id[:100], ip=ip,
+            user_agent=user_agent, correlation_id=correlation_id[:100],
+            before_hash=_state_hash(before), after_hash=_state_hash(after),
+        )
+        append_chain(
+            model or "system",
+            object_id,
+            {"audit_id": str(entry.pk), "action": action[:64], "result": result[:24], "object_type": model[:100], "object_id": object_id[:100], "before_hash": entry.before_hash, "after_hash": entry.after_hash, "metadata": safe_metadata},
+        )
+    return entry

@@ -1,0 +1,13 @@
+id: perda-comunicacao
+versao: "0.1"
+status: rascunho
+regra_ids: [PERDA_COMUNICACAO]
+hipoteses_compativeis: []
+descricao: "Estrutura reservada; não contém procedimento aprovado."
+governanca: {autor: "FieldNode", revisado_por: null, data_revisao: null, validade_ate: null, historico_revisao: [], motivo_revisao: "Aguardando revisão técnica identificável.", fonte: "PENDENTE_REVISAO_TECNICA"}
+seguranca: {avisos: [], restricoes: [], condicoes_de_interrupcao: [], escalonamento: []}
+passos: []
+ferramentas: []
+pecas: []
+tempo_estimado_min: null
+verificacao: {criterios_verificacao: ["Pendente de revisão técnica"], janela_verificacao_min: null, condicoes_de_falha: [], escalar_se: []}

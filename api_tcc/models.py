@@ -613,6 +613,30 @@ class Decision(models.Model):
         return f"{self.machine.external_code} {self.severidade} {self.status}"
 
 
+class Prescription(models.Model):
+    """Snapshot imutável da composição prescription.v2 ligada a uma Decision."""
+
+    id = models.UUIDField(primary_key=True, default=uuid_lib.uuid4, editable=False)
+    decision = models.OneToOneField("Decision", on_delete=models.PROTECT, related_name="prescription")
+    machine = models.ForeignKey("Machine", on_delete=models.PROTECT, related_name="prescriptions")
+    organization = models.ForeignKey("Organization", on_delete=models.PROTECT, null=True, blank=True, related_name="prescriptions")
+    schema_version = models.CharField(max_length=40, default="prescription.v2")
+    status = models.CharField(max_length=40)
+    payload = models.JSONField(default=dict)
+    payload_hash = models.CharField(max_length=64, unique=True)
+    composition_version = models.CharField(max_length=80)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["organization", "machine", "-created_at"], name="api_tcc_pre_organiz_6ca5a1_idx")]
+
+    def save(self, *args, **kwargs):
+        if self.pk and type(self).objects.filter(pk=self.pk).exists():
+            raise ValidationError("Prescription histórica é imutável; crie uma nova composição.")
+        return super().save(*args, **kwargs)
+
+
 class WorkOrder(models.Model):
     class Status(models.TextChoices):
         ABERTA = "ABERTA", "Aberta"
@@ -643,11 +667,197 @@ class WorkOrder(models.Model):
         constraints = [models.CheckConstraint(condition=(models.Q(responsavel_usuario__isnull=False, responsavel_contato__isnull=True) | models.Q(responsavel_usuario__isnull=True, responsavel_contato__isnull=False)), name="workorder_exactly_one_responsavel")]
 
 
+class Part(models.Model):
+    """Peça cadastrada dentro de uma organização; desativar preserva histórico."""
+    id = models.UUIDField(primary_key=True, default=uuid_lib.uuid4, editable=False)
+    organization = models.ForeignKey("Organization", on_delete=models.PROTECT, related_name="parts")
+    sku = models.CharField(max_length=80)
+    name = models.CharField(max_length=180)
+    description = models.TextField(blank=True)
+    manufacturer = models.CharField(max_length=120, blank=True)
+    compatible_machine_models = models.JSONField(default=list, blank=True)
+    unit = models.CharField(max_length=30)
+    active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["organization", "sku"], name="uniq_part_org_sku")]
+        indexes = [models.Index(fields=["organization", "active", "sku"])]
+
+
+class StockItem(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid_lib.uuid4, editable=False)
+    organization = models.ForeignKey("Organization", on_delete=models.PROTECT, related_name="stock_items")
+    part = models.ForeignKey(Part, on_delete=models.PROTECT, related_name="stock_items")
+    quantity_on_hand = models.DecimalField(max_digits=14, decimal_places=3, validators=[MinValueValidator(Decimal("0"))])
+    quantity_reserved = models.DecimalField(max_digits=14, decimal_places=3, default=Decimal("0"), validators=[MinValueValidator(Decimal("0"))])
+    location = models.CharField(max_length=120)
+    ultima_contagem = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["organization", "part", "location"], name="uniq_stock_org_part_location")]
+
+    @property
+    def available_quantity(self):
+        return self.quantity_on_hand - self.quantity_reserved
+
+
+class StockMovement(models.Model):
+    class Type(models.TextChoices):
+        ENTRADA = "ENTRADA", "Entrada"
+        RESERVA = "RESERVA", "Reserva"
+        LIBERACAO_RESERVA = "LIBERACAO_RESERVA", "Liberação de reserva"
+        CONSUMO = "CONSUMO", "Consumo"
+        AJUSTE = "AJUSTE", "Ajuste"
+        TRANSFERENCIA = "TRANSFERENCIA", "Transferência"
+
+    id = models.UUIDField(primary_key=True, default=uuid_lib.uuid4, editable=False)
+    organization = models.ForeignKey("Organization", on_delete=models.PROTECT, related_name="stock_movements")
+    part = models.ForeignKey(Part, on_delete=models.PROTECT, related_name="stock_movements")
+    stock_item = models.ForeignKey(StockItem, on_delete=models.PROTECT, related_name="movements")
+    movement_type = models.CharField(max_length=24, choices=Type.choices)
+    quantity = models.DecimalField(max_digits=14, decimal_places=3, validators=[MinValueValidator(Decimal("0.001"))])
+    work_order = models.ForeignKey(WorkOrder, null=True, blank=True, on_delete=models.PROTECT, related_name="stock_movements")
+    checklist_run = models.ForeignKey("ChecklistRun", null=True, blank=True, on_delete=models.PROTECT, related_name="stock_movements")
+    reference_id = models.CharField(max_length=120, blank=True)
+    performed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="stock_movements")
+    occurred_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    idempotency_key = models.CharField(max_length=120, unique=True)
+    reason = models.TextField(blank=True)
+
+    def save(self, *args, **kwargs):
+        if self.pk and type(self).objects.filter(pk=self.pk).exists():
+            raise ValidationError("Movimentação de estoque é imutável; registre um ajuste compensatório.")
+        return super().save(*args, **kwargs)
+
+
+class PurchaseRequest(models.Model):
+    class Status(models.TextChoices):
+        ABERTA = "ABERTA", "Aberta"
+        EM_ANALISE = "EM_ANALISE", "Em análise"
+        APROVADA = "APROVADA", "Aprovada"
+        REJEITADA = "REJEITADA", "Rejeitada"
+        ATENDIDA = "ATENDIDA", "Atendida"
+        CANCELADA = "CANCELADA", "Cancelada"
+
+    id = models.UUIDField(primary_key=True, default=uuid_lib.uuid4, editable=False)
+    organization = models.ForeignKey("Organization", on_delete=models.PROTECT, related_name="purchase_requests")
+    part = models.ForeignKey(Part, on_delete=models.PROTECT, related_name="purchase_requests")
+    quantity_requested = models.DecimalField(max_digits=14, decimal_places=3, validators=[MinValueValidator(Decimal("0.001"))])
+    work_order = models.ForeignKey(WorkOrder, null=True, blank=True, on_delete=models.PROTECT, related_name="purchase_requests")
+    reason = models.TextField()
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.ABERTA)
+    requested_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="purchase_requests")
+    requested_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class ChecklistRun(models.Model):
+    class Status(models.TextChoices):
+        NAO_INICIADO = "NAO_INICIADO", "Não iniciado"
+        EM_EXECUCAO = "EM_EXECUCAO", "Em execução"
+        AGUARDANDO_VERIFICACAO = "AGUARDANDO_VERIFICACAO", "Aguardando verificação"
+        VERIFICADO = "VERIFICADO", "Verificado"
+        BLOQUEADO = "BLOQUEADO", "Bloqueado"
+        CANCELADO = "CANCELADO", "Cancelado"
+
+    id = models.UUIDField(primary_key=True, default=uuid_lib.uuid4, editable=False)
+    organization = models.ForeignKey("Organization", on_delete=models.PROTECT, related_name="checklist_runs")
+    work_order = models.OneToOneField(WorkOrder, on_delete=models.PROTECT, related_name="checklist_run")
+    prescription = models.ForeignKey("Prescription", null=True, blank=True, on_delete=models.PROTECT, related_name="checklist_runs")
+    playbook_id = models.CharField(max_length=120, blank=True)
+    playbook_version = models.CharField(max_length=40, blank=True)
+    playbook_hash = models.CharField(max_length=64, blank=True)
+    machine = models.ForeignKey("Machine", on_delete=models.PROTECT, related_name="checklist_runs")
+    executor = models.ForeignKey(User, on_delete=models.PROTECT, related_name="checklist_runs")
+    started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(max_length=28, choices=Status.choices, default=Status.NAO_INICIADO)
+    device_id = models.CharField(max_length=120, blank=True)
+    sync_status = models.CharField(max_length=24, default="PENDENTE")
+    executor_signature = models.TextField(blank=True)
+    verifier = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="verified_checklist_runs")
+    verifier_signature = models.TextField(blank=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["organization", "status", "updated_at"])]
+
+
+class ChecklistStepExecution(models.Model):
+    class Status(models.TextChoices):
+        PENDENTE = "PENDENTE", "Pendente"
+        EM_EXECUCAO = "EM_EXECUCAO", "Em execução"
+        CONCLUIDA = "CONCLUIDA", "Concluída"
+        BLOQUEADA = "BLOQUEADA", "Bloqueada"
+        AGUARDANDO_EVIDENCIA = "AGUARDANDO_EVIDENCIA", "Aguardando evidência"
+        AGUARDANDO_VERIFICACAO = "AGUARDANDO_VERIFICACAO", "Aguardando verificação"
+
+    id = models.UUIDField(primary_key=True, default=uuid_lib.uuid4, editable=False)
+    checklist_run = models.ForeignKey(ChecklistRun, on_delete=models.CASCADE, related_name="steps")
+    step_id = models.CharField(max_length=120)
+    step_order = models.PositiveIntegerField()
+    definition = models.JSONField(default=dict)
+    status = models.CharField(max_length=28, choices=Status.choices, default=Status.PENDENTE)
+    started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    executor = models.ForeignKey(User, on_delete=models.PROTECT, related_name="checklist_step_executions")
+    observation = models.TextField(blank=True)
+    duration_seconds = models.PositiveIntegerField(null=True, blank=True)
+    blocked_reason = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["checklist_run", "step_id"], name="uniq_checklist_run_step")]
+        ordering = ["step_order", "id"]
+
+
+class Evidence(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid_lib.uuid4, editable=False)
+    checklist_run = models.ForeignKey(ChecklistRun, on_delete=models.PROTECT, related_name="evidences")
+    step_execution = models.ForeignKey(ChecklistStepExecution, on_delete=models.PROTECT, related_name="evidences")
+    evidence_type = models.CharField(max_length=24)
+    file = models.FileField(upload_to="fieldnode/evidence/%Y/%m/%d/", null=True, blank=True)
+    file_hash = models.CharField(max_length=64, blank=True)
+    mime_type = models.CharField(max_length=120, blank=True)
+    file_size = models.PositiveBigIntegerField(null=True, blank=True)
+    storage_reference = models.CharField(max_length=255, blank=True)
+    captured_at = models.DateTimeField(null=True, blank=True)
+    captured_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="evidences")
+    device_id = models.CharField(max_length=120, blank=True)
+    sync_status = models.CharField(max_length=24, default="PENDENTE")
+    metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["step_execution", "file_hash"], name="uniq_step_evidence_hash")]
+
+
+class Measurement(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid_lib.uuid4, editable=False)
+    step_execution = models.ForeignKey(ChecklistStepExecution, on_delete=models.PROTECT, related_name="measurements")
+    field = models.CharField(max_length=120)
+    value = models.DecimalField(max_digits=18, decimal_places=6)
+    unit = models.CharField(max_length=30)
+    measured_at = models.DateTimeField()
+    measured_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="measurements")
+    expected_min = models.DecimalField(max_digits=18, decimal_places=6, null=True, blank=True)
+    expected_max = models.DecimalField(max_digits=18, decimal_places=6, null=True, blank=True)
+    result_status = models.CharField(max_length=20)
+    justification = models.TextField(blank=True)
+    local_id = models.CharField(max_length=120, unique=True)
+
+
 class Reevaluation(models.Model):
     class Resultado(models.TextChoices):
         SINTOMA_CESSOU = "SINTOMA_CESSOU", "Sintoma cessou"
         SINTOMA_PERSISTE = "SINTOMA_PERSISTE", "Sintoma persiste"
         DADOS_INSUFICIENTES = "DADOS_INSUFICIENTES", "Dados insuficientes"
+        REINCIDENTE = "REINCIDENTE", "Reincidente"
 
     work_order = models.OneToOneField("WorkOrder", on_delete=models.PROTECT, related_name="reevaluation")
     decision = models.ForeignKey("Decision", on_delete=models.PROTECT, related_name="reevaluations")
@@ -667,6 +877,13 @@ class Reevaluation(models.Model):
     resultado = models.CharField(max_length=24, choices=Resultado.choices)
     motivo_insuficiencia = models.TextField(blank=True)
     origem_dados = models.CharField(max_length=30, blank=True)
+    resultado_informado = models.CharField(max_length=24, blank=True, null=True, choices=Resultado.choices)
+    informado_por = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="reevaluation_reports")
+    informado_em = models.DateTimeField(null=True, blank=True)
+    observacao_informada = models.TextField(blank=True)
+    resultado_telemetria = models.CharField(max_length=24, blank=True, null=True, choices=Resultado.choices)
+    evidencia_telemetria = models.JSONField(default=dict, blank=True)
+    estado_consolidado = models.CharField(max_length=32, default="AGUARDANDO_VERIFICACAO")
     algoritmo_versao = models.CharField(max_length=50, default="reevaluation-v1")
     executada_em = models.DateTimeField(auto_now=True)
 
@@ -675,6 +892,39 @@ class Reevaluation(models.Model):
             models.UniqueConstraint(fields=["work_order", "regra_versao"], name="uniq_reeval_workorder_rule_version"),
         ]
         ordering = ["-executada_em"]
+
+
+class Reincidence(models.Model):
+    """Retorno de um sintoma previamente resolvido, nunca uma persistência."""
+
+    class Status(models.TextChoices):
+        ABERTA = "ABERTA", "Aberta"
+        ANALISADA = "ANALISADA", "Analisada"
+        ENCERRADA = "ENCERRADA", "Encerrada"
+
+    id = models.UUIDField(primary_key=True, default=uuid_lib.uuid4, editable=False)
+    organization = models.ForeignKey("Organization", on_delete=models.PROTECT, related_name="reincidences")
+    machine = models.ForeignKey("Machine", on_delete=models.PROTECT, related_name="reincidences")
+    rule_id = models.CharField(max_length=120)
+    symptom_key = models.CharField(max_length=160)
+    previous_decision = models.ForeignKey("Decision", on_delete=models.PROTECT, related_name="previous_reincidences")
+    current_decision = models.ForeignKey("Decision", on_delete=models.PROTECT, related_name="current_reincidences")
+    previous_work_order = models.ForeignKey("WorkOrder", on_delete=models.PROTECT, related_name="previous_reincidences")
+    current_work_order = models.ForeignKey("WorkOrder", on_delete=models.PROTECT, related_name="current_reincidences")
+    previous_resolution_at = models.DateTimeField()
+    detected_at = models.DateTimeField()
+    window_days = models.PositiveIntegerField()
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.ABERTA)
+    evidence_references = models.JSONField(default=dict, blank=True)
+    escalation_status = models.CharField(max_length=32, default="PENDENTE")
+    escalation_reason = models.TextField(blank=True)
+    proposed_playbook_id = models.CharField(max_length=120, blank=True)
+    proposed_playbook_version = models.CharField(max_length=40, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["previous_work_order", "current_work_order", "symptom_key"], name="uniq_reincidence_workorders_symptom")]
+        indexes = [models.Index(fields=["organization", "machine", "rule_id", "detected_at"])]
 
 
 class LabeledWindow(models.Model):
@@ -1130,6 +1380,46 @@ class AuditLog(models.Model):
 # ---------------------------------------------------------------------------
 # S1-T1 — Fundação Multi-tenant + Machine Canônica
 # ---------------------------------------------------------------------------
+
+class AuditChain(models.Model):
+    """Cadeia verificavel dos fatos de auditoria."""
+
+    id = models.UUIDField(primary_key=True, default=uuid_lib.uuid4, editable=False)
+    seq = models.PositiveBigIntegerField(unique=True)
+    entity = models.CharField(max_length=120)
+    entity_id = models.CharField(max_length=120)
+    payload = models.JSONField(default=dict)
+    payload_hash = models.CharField(max_length=64)
+    prev_hash = models.CharField(max_length=64)
+    hash = models.CharField(max_length=64, db_index=True)
+    hlc_l = models.BigIntegerField(default=0)
+    hlc_c = models.PositiveBigIntegerField(default=0)
+    node_id = models.CharField(max_length=80, default="cloud")
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["seq"]
+        constraints = [
+            models.UniqueConstraint(fields=["node_id", "hlc_l", "hlc_c"], name="audit_chain_node_hlc_unique"),
+        ]
+
+
+class AuditChainAnchor(models.Model):
+    """Ancora exportavel para comparacao entre gateway e nuvem."""
+
+    id = models.UUIDField(primary_key=True, default=uuid_lib.uuid4, editable=False)
+    node_id = models.CharField(max_length=80)
+    seq = models.PositiveBigIntegerField()
+    chain_hash = models.CharField(max_length=64)
+    external_reference = models.CharField(max_length=200, blank=True)
+    anchored_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-anchored_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["node_id", "seq", "chain_hash"], name="audit_anchor_identity_unique"),
+        ]
+
 
 class Organization(models.Model):
     """Tenant raiz: agrupa usuários e máquinas de uma mesma operação agrícola."""

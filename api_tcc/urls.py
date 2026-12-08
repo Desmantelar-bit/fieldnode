@@ -23,7 +23,9 @@ from api_tcc.api.views_attention import AttentionSummaryView
 from api_tcc.api.views_assistant import AssistantToolView
 from api_tcc.api.views_copilot import CopilotView, CopilotProposalApproveView, FeedbackCurveView
 from api_tcc.api.views_prescricao import LegacyMachineDecisionView
+from api_tcc.api.views_prescricao_v2 import PrescriptionV2View
 from api_tcc.api.views_workorders import WorkOrderDetailView, WorkOrderExportView, WorkOrderListView, ThresholdOverrideView
+from api_tcc.api.views_s16 import ChecklistRunView, ChecklistStepView, EvidenceView, StockView, WorkOrderReserveView, WorkOrderReevaluationView, OptimizedScheduleView
 from api_tcc.api.views_operation_graph import OperationGraphView, OperationGraphImportView
 from api_tcc.api.views_consequence import ConsequenceAssessmentView
 from api_tcc.api.views_incidents import IncidentListView
@@ -32,6 +34,8 @@ from api_tcc.api.views_relatorio import RelatorioExportarView
 from api_tcc.api.views_passport import PassportExportView, OrganizationTokenView
 from api_tcc import views_gps
 from api_tcc.api.views_links import LinkSampleListView
+from api_tcc.api.views_whatif import WhatIfView
+from api_tcc.api.views_audit_chain import AuditChainProofView
 
 router = routers.DefaultRouter()
 router.register(r'unidadedemedida', viewsets.UnidadedeMedidaViewSet, basename='unidadedemedida')
@@ -88,10 +92,20 @@ urlpatterns = [
     path("decisions/", DecisionListView.as_view(), name="decisions-list"),
     path("search/", GlobalSearchView.as_view(), name="global-search"),
     path("decisions/<uuid:decision_id>/", DecisionActionView.as_view(), name="decision-action"),
+    path("decisions/<uuid:decision_id>/what-if/", WhatIfView.as_view(), name="decision-what-if"),
+    path("audit/chain/proof/", AuditChainProofView.as_view(), name="audit-chain-proof"),
+    path("prescription-v2/<uuid:decision_id>/", PrescriptionV2View.as_view(), name="prescription-v2"),
     path("decisions/<uuid:decision_id>/threshold-override/", ThresholdOverrideView.as_view(), name="threshold-override"),
     path("workorders/", WorkOrderListView.as_view(), name="workorders-list"),
     path("workorders/<uuid:work_order_id>/", WorkOrderDetailView.as_view(), name="workorder-detail"),
     path("workorders/<uuid:work_order_id>/export.<str:export_type>", WorkOrderExportView.as_view(), name="workorder-export"),
+    path("workorders/<uuid:work_order_id>/reserve/", WorkOrderReserveView.as_view(), name="workorder-reserve"),
+    path("workorders/<uuid:work_order_id>/reevaluate/", WorkOrderReevaluationView.as_view(), name="workorder-reevaluate"),
+    path("workorders/<uuid:work_order_id>/checklist/", ChecklistRunView.as_view(), name="checklist-run"),
+    path("checklist-steps/<uuid:step_id>/", ChecklistStepView.as_view(), name="checklist-step"),
+    path("checklist-steps/<uuid:step_id>/evidence/", EvidenceView.as_view(), name="checklist-evidence"),
+    path("agenda/otimizada/", OptimizedScheduleView.as_view(), name="optimized-schedule"),
+    path("stock/", StockView.as_view(), name="stock"),
     path("prescricoes/", LegacyDecisionView.as_view(), name="prescricao"),
     path("prescricoes/teste/", LegacyDecisionTestView.as_view(), name="prescricao-teste"),
     path("prescricoes/lista/", LegacyDecisionListView.as_view(), name="prescricao-lista"),

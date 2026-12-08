@@ -1,5 +1,5 @@
 export const OFFLINE_DB_NAME = 'fieldnode-offline';
-export const OFFLINE_DB_VERSION = 4;
+export const OFFLINE_DB_VERSION = 5;
 
 export type MuleMessage = {
   localId: string;
@@ -17,7 +17,7 @@ export type MuleMessage = {
 
 export type QueuedAction = {
   localId: string;
-  type: 'decision.approve' | 'decision.reject' | 'wo.update';
+  type: 'decision.approve' | 'decision.reject' | 'wo.update' | 'checklist.step';
   id: string;
   body: unknown;
   key: string;
@@ -29,6 +29,8 @@ export type QueuedAction = {
 
 export type RecentData = { url: string; body: unknown; savedAt: number };
 
+export type OfflineChecklistRun = { localId: string; workOrderId: string; body: unknown; savedAt: number };
+
 export function openOfflineDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(OFFLINE_DB_NAME, OFFLINE_DB_VERSION);
@@ -39,6 +41,7 @@ export function openOfflineDb(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('dados-recentes')) db.createObjectStore('dados-recentes', { keyPath: 'url' });
       if (!db.objectStoreNames.contains('mule-messages')) db.createObjectStore('mule-messages', { keyPath: 'localId' });
       if (!db.objectStoreNames.contains('mule-fragments')) db.createObjectStore('mule-fragments', { keyPath: 'fragmentKey' });
+      if (!db.objectStoreNames.contains('checklist-runs')) db.createObjectStore('checklist-runs', { keyPath: 'localId' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error ?? new Error('offline database unavailable'));

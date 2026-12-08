@@ -4,6 +4,8 @@ export type ActionInput = Omit<QueuedAction, 'localId' | 'state' | 'attempts' | 
 
 const actionUrl = (action: QueuedAction) => action.type === 'wo.update'
   ? `/api/workorders/${action.id}/`
+  : action.type === 'checklist.step'
+    ? `/api/checklist-steps/${action.id}/`
   : `/api/decisions/${action.id}/`;
 
 export async function enqueueAction(input: ActionInput) {

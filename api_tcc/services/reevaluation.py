@@ -79,6 +79,18 @@ def avaliar(antes, depois, regra):
 
 
 def _policy_for(order):
+    prescription = getattr(order.decision, "prescription", None)
+    payload = prescription.payload if prescription and isinstance(prescription.payload, dict) else {}
+    verification = payload.get("verificacao") if isinstance(payload.get("verificacao"), dict) else {}
+    criteria = verification.get("criterios_verificacao") or []
+    # A prescrição é um snapshot histórico: não reinterpretar com a política atual.
+    if criteria and isinstance(criteria[0], dict):
+        rule = dict(criteria[0])
+        rule.setdefault("version", payload.get("playbook", {}).get("playbook_version", "snapshot"))
+        window = verification.get("janela_verificacao")
+        if isinstance(window, (int, float)):
+            rule.setdefault("after_window_minutes", int(window))
+        return rule
     policy = getattr(order.machine.organization, "policy", None)
     config = (policy.reevaluation_policy or {}) if policy else {}
     return config.get(str(order.decision_id)) or config.get(order.decision.severidade) or config.get("default")
@@ -120,5 +132,22 @@ def reevaluate_work_order(order: WorkOrder):
             record.motivo_insuficiencia = reason
             record.origem_dados = next((getattr(item, "data_origin", "") for item in before + after if getattr(item, "data_origin", "")), "")
             record.metricas = {"antes": _percentage(_valid_series(before, rule)[0], rule) if before and "threshold" in rule else None, "depois": _percentage(_valid_series(after, rule)[0], rule) if after and "threshold" in rule else None}
+            record.resultado_telemetria = result
+            record.evidencia_telemetria = {"source": record.origem_dados, "real_or_simulated": record.origem_dados or "unknown", "readings_before": record.leitura_ids_antes, "readings_after": record.leitura_ids_depois, "limitations": [reason] if reason else []}
+            record.estado_consolidado = "AGUARDANDO_VERIFICACAO" if result == RESULTS.DADOS_INSUFICIENTES else result
             record.save()
+    return record
+
+
+def report_human_result(record: Reevaluation, *, result: str, user, observation: str = ""):
+    """Registra o relato humano sem sobrescrever a conclusão da telemetria."""
+    valid = {choice for choice, _ in RESULTS.choices}
+    if result not in valid:
+        raise ValueError("resultado informado inválido")
+    record.resultado_informado = result
+    record.informado_por = user
+    record.informado_em = timezone.now()
+    record.observacao_informada = observation
+    record.estado_consolidado = record.resultado_telemetria if record.resultado_telemetria in {RESULTS.SINTOMA_CESSOU, RESULTS.REINCIDENTE} else "AGUARDANDO_VERIFICACAO"
+    record.save(update_fields=["resultado_informado", "informado_por", "informado_em", "observacao_informada", "estado_consolidado", "executada_em"])
     return record
