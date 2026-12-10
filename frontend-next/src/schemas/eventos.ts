@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
-const eventTypes = ['TEMP_ALTA', 'VIBRACAO_ALTA', 'ANOMALIA_ML', 'ANOMALIA_ESTATISTICA', 'TENDENCIA_RISCO'] as const;
+const eventTypes = [
+  'TEMP_ALTA',
+  'VIBRACAO_ALTA',
+  'ANOMALIA_ML',
+  'ANOMALIA_ESTATISTICA',
+  'TENDENCIA_RISCO',
+  'FALHA_DTC',
+  'anomalia_sensor',
+] as const;
 const eventSeverity = ['NORMAL', 'ATENCAO', 'CRITICO'] as const;
 
 export const EventoSchema = z.object({

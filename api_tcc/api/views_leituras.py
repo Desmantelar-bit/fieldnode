@@ -1,6 +1,8 @@
 import uuid as uuid_lib
+from datetime import timezone as datetime_timezone
 
 from django.db import connection
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -267,6 +269,9 @@ class UltimaLeituraView(APIView):
                 sinais_de_alerta,
             ) = row
 
+            if ts is not None and timezone.is_naive(ts):
+                ts = timezone.make_aware(ts, datetime_timezone.utc)
+
             # Classificação de risco usando o serviço de telemetria (centralizado)
             status_dict = calcular_status_risco(temp, vib, rpm)
             # Mantém o formato estruturado retornado pelos demais endpoints.
@@ -283,7 +288,7 @@ class UltimaLeituraView(APIView):
                 'temperatura':   temp,
                 'vibracao':      vib,
                 'rpm':           rpm,
-                'timestamp':     ts,
+                'timestamp':     ts.isoformat() if ts is not None else None,
                 'data_origin':   data_origin,
                 'status_risco':  status_dict,
                 'nivel_risco':   nivel,

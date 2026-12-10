@@ -421,6 +421,8 @@ class MachineDataHealthIntegrationTest(TestCase):
         leitura = next(
             item for item in data if item["maquina_id"] == "COLH-HEALTH"
         )
+        timestamp = datetime.fromisoformat(leitura["timestamp"].replace("Z", "+00:00"))
+        self.assertIsNotNone(timestamp.utcoffset())
         self.assertEqual(leitura["data_health"]["machine_id"], str(machine.id))
         self.assertEqual(leitura["data_health"]["external_code"], "COLH-HEALTH")
         self.assertEqual(leitura["data_health"]["status"], "ok")

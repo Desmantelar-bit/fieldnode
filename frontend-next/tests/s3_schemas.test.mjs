@@ -38,6 +38,13 @@ test('schemas S3 aceitam contratos paginados e saúde vazia reais', () => {
   const parsedEventPage = EventoPageSchema.safeParse(page);
   assert.equal(parsedEventPage.success, true);
   if (parsedEventPage.success) assert.equal(parsedEventPage.data.results[0].priority_score, 0.75);
+  for (const tipo of ['FALHA_DTC', 'anomalia_sensor']) {
+    assert.equal(
+      EventoPageSchema.safeParse({ ...page, results: [{ ...event, tipo }] }).success,
+      true,
+      `tipo de evento do backend rejeitado: ${tipo}`,
+    );
+  }
   assert.equal(EventoPageSchema.safeParse({ ...page, results: [{ ...event, severidade: 'URGENTE' }] }).success, false);
 
   const decision = {
