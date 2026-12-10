@@ -7,8 +7,10 @@ from dataclasses import dataclass
 from typing import Optional
 import logging
 import math
+from datetime import timedelta
 import pandas as pd
 from django.db.models import QuerySet
+from django.utils import timezone
 from api_tcc.services.anomaly_detection import detect_compatibility_artifact
 
 logger = logging.getLogger(__name__)
@@ -24,12 +26,15 @@ class ResultadoAnalise:
     metodologia: str = "hibrido_regras_thresholds_e_isolation_forest"
 
 
-def carregar_janela(maquina_id: str, limite: int = 500) -> pd.DataFrame:
+def carregar_janela(maquina_id: str, limite: int = 500, horas: int | None = None) -> pd.DataFrame:
     """Única função autorizada a consultar LeituraTelemetria para fins de IA."""
     from api_tcc.models import LeituraTelemetria
+    filters = {'maquina_id': maquina_id, 'timestamp__isnull': False}
+    if horas is not None:
+        filters['timestamp__gte'] = timezone.now() - timedelta(hours=horas)
     qs: QuerySet = (
         LeituraTelemetria.objects
-        .filter(maquina_id=maquina_id, timestamp__isnull=False)
+        .filter(**filters)
         .order_by('-timestamp')
         .values('timestamp', 'temperatura', 'vibracao', 'rpm')[:limite]
     )
@@ -128,7 +133,11 @@ def analisar_maquina(
         "não representa probabilidade calibrada de falha. maquina_id=%s",
         maquina_id,
     )
-    df = carregar_janela(maquina_id)
+    # A prescrição representa o estado atual. Picos antigos permanecem no
+    # histórico, mas não devem contaminar uma leitura normal recente.
+    df = carregar_janela(maquina_id, horas=24)
+    if df.empty:
+        df = carregar_janela(maquina_id)
     features = calcular_features(df)
     ultima_leitura = df.iloc[0].to_dict() if not df.empty else None
     tem_anomalia, motivos = detectar_anomalia(features, ultima_leitura)

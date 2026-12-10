@@ -13,6 +13,12 @@ def approve(decision, user, *, responsavel_tipo=None, responsavel_id=None, prazo
     """Aprova uma Decision e cria sua OS na mesma transacao."""
     if not user_can_access_machine(user, decision.machine, write=True):
         raise PermissionError("usuario sem permissao para a machine")
+    # A tela de aprovação representa o operador autenticado. Quando nenhum
+    # responsável alternativo foi escolhido, atribuir a OS ao próprio usuário
+    # evita exigir campos que o fluxo atual não apresenta.
+    if responsavel_tipo is None and responsavel_id is None:
+        responsavel_tipo = "user"
+        responsavel_id = str(user.pk)
     if responsavel_tipo not in {"user", "contact"} or not responsavel_id:
         raise ValueError("responsavel_tipo e responsavel_id sao obrigatorios")
 

@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import type { Telemetry } from '@/types/telemetry';
 import { riskTone, StatusBadge } from '@/components/StatusBadge';
-import { PrescricaoButton } from '@/components/PrescricaoButton';
-import { Thermometer, Vibrate, Gauge } from 'lucide-react';
+import { MoveRight, Thermometer, Vibrate, Gauge } from 'lucide-react';
 import { METRIC_META, statusOf } from '@/lib/metrics';
 import type { MetricKey } from '@/lib/metricThresholds';
 
@@ -89,7 +88,13 @@ export function TelemetryMachineCard({ reading }: { reading: Telemetry }) {
         >
           Detalhes
         </Link>
-        <PrescricaoButton machineId={reading.maquina_id} />
+        <Link
+          href={`/maquinas/${encodeURIComponent(reading.maquina_id)}/prescricao`}
+          className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[color:var(--ui-accent)]/12 px-3 py-2 text-center text-xs font-semibold text-[color:var(--ui-accent)] transition hover:bg-[color:var(--ui-accent)]/18"
+        >
+          Ver Prescrição
+          <MoveRight size={12} aria-hidden="true" />
+        </Link>
       </div>
     </article>
   );

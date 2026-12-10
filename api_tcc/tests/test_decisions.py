@@ -9,7 +9,7 @@ from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
-from api_tcc.models import AuditLog, Decision, Event, Machine, MaintenanceContact, Membership, Organization, RegistroAnalise
+from api_tcc.models import AuditLog, Decision, Event, Machine, MaintenanceContact, Membership, Organization, OrganizationPolicy, RegistroAnalise
 from api_tcc.services.decisions import (
     DECISION_DEDUP_WINDOW,
     validar_transicao_decision,
@@ -174,6 +174,10 @@ class DecisionActionViewTest(TestCase):
             organization=self.organization,
             role="member",
         )
+        OrganizationPolicy.objects.create(
+            organization=self.organization,
+            prazo_por_severidade={"CRITICO": 120},
+        )
         self.contact = MaintenanceContact.objects.create(
             organization=self.organization,
             nome="João Silva",
@@ -254,6 +258,20 @@ class DecisionActionViewTest(TestCase):
         self.assertEqual(audit.user_agent, "test-client")
         self.assertTrue(audit.before_hash)
         self.assertTrue(audit.after_hash)
+
+    def test_aprovacao_sem_responsavel_expresso_atribui_ao_usuario_autenticado(self):
+        decision = self._decision()
+        self._auth_as(self.token_a)
+
+        response = self.client.patch(
+            f"/api/decisions/{decision.id}/",
+            {"status": Decision.Status.APROVADA},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        order = decision.work_order
+        self.assertEqual(order.responsavel_usuario, self.user_a)
 
     def test_rejeicao_valida_persiste_outcome(self):
         decision = self._decision()

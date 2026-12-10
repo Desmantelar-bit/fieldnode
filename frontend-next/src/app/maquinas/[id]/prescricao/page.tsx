@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { AppShell } from '@/components/AppShell';
 import { EmptyState, ErrorState } from '@/components/EmptyState';
@@ -64,7 +65,19 @@ export default function PrescricaoPage() {
   }, [maquinaId]);
 
   return (
-    <AppShell active="/colheitadeiras" eyebrow="Manutenção" title="Prescrição">
+    <AppShell
+      active="/colheitadeiras"
+      eyebrow="Manutenção"
+      title="Prescrição"
+      actions={maquinaId ? (
+        <Link
+          href={`/detalhes?id=${encodeURIComponent(maquinaId)}`}
+          className="rounded-xl border border-[var(--line)] bg-[var(--panel-glass-mid)] px-3 py-2 text-xs font-semibold text-[var(--text-2)] transition hover:bg-[var(--panel-glass-strong)] hover:text-[var(--text-1)]"
+        >
+          Detalhes da máquina
+        </Link>
+      ) : undefined}
+    >
       {!maquinaId ? (
         <EmptyState title="Selecione uma máquina." message="Selecione uma máquina para ver a prescrição." />
       ) : loading ? (

@@ -74,10 +74,16 @@ export function FleetGrid({ machines }: { machines: Machine[] }) {
 
           {/* Ações */}
           {machine.maquina_id && (
-            <div className="mt-4">
+            <div className="mt-4 flex gap-2">
               <Link
-                href={`/maquinas/${machine.maquina_id}/prescricao`}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[color:var(--ui-accent)]/12 px-3 py-2 text-xs font-semibold text-[color:var(--ui-accent)] transition hover:bg-[color:var(--ui-accent)]/18"
+                href={`/detalhes?id=${encodeURIComponent(machine.maquina_id)}`}
+                className="flex-1 rounded-xl bg-[var(--panel-glass-mid)] px-3 py-2 text-center text-xs font-semibold text-[var(--text-2)] transition hover:bg-[var(--panel-glass-strong)] hover:text-[var(--text-1)]"
+              >
+                Detalhes
+              </Link>
+              <Link
+                href={`/maquinas/${encodeURIComponent(machine.maquina_id)}/prescricao`}
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[color:var(--ui-accent)]/12 px-3 py-2 text-xs font-semibold text-[color:var(--ui-accent)] transition hover:bg-[color:var(--ui-accent)]/18"
               >
                 Ver Prescrição
                 <MoveRight size={12} aria-hidden="true" />

@@ -51,10 +51,12 @@ O preflight distingue `OK`, `WARN` e `FAIL`. `WARN` nao e prova de HTTPS, hostna
 | 0:30-1:30 | Fonte publica telemetria; mostrar recepcao, persistencia e tela. Identificar se e sensor real provisionado ou simulador. | UUID, timestamp, origem e leitura no backend/dashboard. | Simulador nao vira sensor fisico por estar em cima da mesa. |
 | 1:30-2:00 | Registrar o estado WAN, cortar apenas o uplink do notebook pelo procedimento previamente ensaiado e confirmar que o celular continua no hotspot. | WAN indisponivel e LAN ainda acessivel. | Nao desligar o hotspot nem o notebook. |
 | 2:00-3:00 | Com a WAN cortada, abrir a aplicacao no celular e repetir a etapa local prevista. | Tela local, health ou evento local, com horario e origem. | So mostrar alertas realmente gerados pelo sistema. |
-| 3:00-3:45 | Abrir a decisao pendente e mostrar evidencias, prioridade, qualidade/confianca conforme o contrato e estado da fila. | Registro persistente e estado pendente. | Score de anomalia nao e probabilidade de falha. |
-| 3:45-4:30 | Aprovar a decisao com usuario autorizado e gerar OS apenas se o fluxo existir no ambiente. | Auditoria, estado e relacionamento decisao-OS. | Recomendacao nao executa intervencao mecanica. |
-| 4:30-5:30 | Restabelecer o uplink. Mostrar backlog, ACK e sincronizacao somente se o destino estiver configurado e o resultado for observado. | Numeros desta execucao; ou declarar que cloud nao esta configurada. | S6-T5 esta pendente e nao fornece numeros reutilizaveis. |
-| 5:30-6:00 | Encerrar com limites: Data Mule fisico, J1939/multimarca real, validacao de campo e sincronizacao cloud, quando pendentes. | Matriz de fatos e roadmap. | Honestidade nao e rodape; e parte da prova. |
+| 3:00-3:35 | Abrir uma maquina, mostrar historico, confiabilidade da telemetria e entrar em `Ver Decisao`. | Temperatura, vibracao, RPM, origem e status atual. | A recomendacao usa a janela recente; picos antigos ficam no historico. |
+| 3:35-4:05 | Abrir `Modulos CAN` e demonstrar Motor, Corte de base, Despejamento no transbordo e Picador/Extrator. | Paginas de subsistema, sinais e origem simulada identificada. | CAN demonstrativo de software nao prova J1939, ECU ou sensor fisico. |
+| 4:05-4:45 | Abrir a decisao pendente, mostrar evidencias, prioridade, qualidade/confianca e aprovar com o usuario autenticado. | Registro persistente, auditoria e OS atribuida ao operador logado. | Score de anomalia nao e probabilidade de falha; aprovacao nao executa intervencao mecanica. |
+| 4:45-5:20 | Abrir `Frentes e equipes`, mostrar associacao/validacao e depois abrir a aba `Data Mule` para atualizar estado e sincronizar gateway. | Frentes e Data Mule sao modulos diferentes; mostrar cada um pelo nome correto. | Data Mule fisico, BLE real e sincronizacao cloud continuam dependentes de validacao externa. |
+| 5:20-5:45 | Restabelecer o uplink. Mostrar backlog, ACK e sincronizacao somente se o destino estiver configurado e o resultado for observado. | Numeros desta execucao; ou declarar que cloud nao esta configurada. | S6-T5 esta pendente e nao fornece numeros reutilizaveis. |
+| 5:45-6:00 | Encerrar com limites: ESP32, J1939/multimarca real, validacao de campo e sincronizacao cloud, quando pendentes. | Matriz de fatos e roadmap. | Honestidade nao e rodape; e parte da prova. |
 
 ## Procedimento seguro de corte
 
@@ -85,3 +87,16 @@ O criterio de aceite so fica cumprido com tres execucoes seguidas, sem intervenc
 - Deploy local e cloud: [`DEPLOY.md`](DEPLOY.md). `cloud-up` permanece bloqueado sem provedor/destino.
 - S6-T5: [`evidence/s6/S6-T5_EXECUCAO.md`](evidence/s6/S6-T5_EXECUCAO.md), sem rodadas oficiais nem numeros publicados.
 - S10-T8: [`evidence/s10/S10-T8_REPORT.md`](evidence/s10/S10-T8_REPORT.md), sem deploy publico ou gravacao.
+
+## O que pode entrar no pitch
+
+- Dashboard operacional com frota, alertas, estado da API e perguntas rápidas.
+- Mapa com última posição conhecida, status e indicadores básicos por máquina.
+- Histórico de temperatura, vibração e RPM com distinção entre dado atual e histórico.
+- Análise híbrida por regras determinísticas e sinal não supervisionado de anomalia.
+- Central de decisões com evidência observada, severidade, qualidade do dado, auditoria e transições humanas.
+- Prescrição operacional com explicação e janela recente de telemetria.
+- Módulo Motor CAN e telas demonstrativas de Corte, Transbordo e Picador/Extrator, sempre identificadas como simuladas.
+- Relatórios consolidados com exportação, agenda de manutenção, Frentes e equipes e Data Mule local.
+
+Não apresentar como já validado: sensores físicos, ESP32 em campo, J1939 real, rádio/ESP-NOW, autonomia, sincronização cloud ou previsão supervisionada de falha.

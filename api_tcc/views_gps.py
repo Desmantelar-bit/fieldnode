@@ -74,8 +74,13 @@ def get_maquinas_posicao(request):
     resultado = []
 
     for maquina in maquinas:
+        # A telemetria mais nova pode não carregar GPS. A posição deve usar
+        # a última leitura georreferenciada conhecida, sem inventar uma nova.
+        # O timestamp dessa leitura continua governando o status online/offline.
         leituras = LeituraTelemetria.objects.filter(
-            maquina_id=maquina.maquina_id
+            maquina_id=maquina.maquina_id,
+            latitude__isnull=False,
+            longitude__isnull=False,
         )
         if demo_publico:
             leituras = leituras.filter(machine__is_demo=True)

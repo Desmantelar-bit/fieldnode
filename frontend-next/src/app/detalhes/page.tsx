@@ -148,6 +148,12 @@ function DetailsPageContent() {
         actions={
           <div className="flex items-center gap-2">
             <ReportButton machineId={machineId} />
+            <Link
+              href={`/maquinas/${encodeURIComponent(machineId)}/prescricao`}
+              className="rounded-xl border border-[color:var(--ui-accent)]/35 bg-[color:var(--ui-accent)]/10 px-3 py-2 text-xs font-semibold text-[color:var(--ui-accent)] transition hover:bg-[color:var(--ui-accent)]/18"
+            >
+              Ver Prescrição
+            </Link>
             <button
               type="button"
               onClick={() => setShowPrescricao(true)}
@@ -207,11 +213,23 @@ function DetailsPageContent() {
                 </span>
                 <span aria-hidden="true" className="text-xs text-[color:var(--ui-accent)] transition group-hover:translate-x-0.5">Abrir →</span>
               </Link>
-              {['Corte de base', 'Despejamento no transbordo', 'Picador/Extrator'].map((module) => (
-                <article key={module} className="metric-card min-h-28 border border-[var(--line)] opacity-55 grayscale">
-                  <h3 className="text-sm font-semibold text-[var(--text-2)]">{module}</h3>
-                  <span className="mt-3 inline-flex rounded-full bg-[var(--panel-glass-strong)] px-2 py-1 text-[10px] font-semibold text-[var(--text-3)]">Em breve · indisponível</span>
-                </article>
+              {[
+                { slug: 'corte', label: 'Corte de base', description: 'Altura, vibração e rotação do conjunto de corte.' },
+                { slug: 'transbordo', label: 'Despejamento no transbordo', description: 'Ritmo operacional, temperatura e condição de transferência.' },
+                { slug: 'picador', label: 'Picador/Extrator', description: 'Sinais de vibração, temperatura e rotação do conjunto.' },
+              ].map((module) => (
+                <Link
+                  key={module.slug}
+                  href={`/can/${encodeURIComponent(machineId)}/${module.slug}`}
+                  className="metric-card group min-h-28 border border-[color:var(--ui-accent)]/25 transition hover:-translate-y-0.5 hover:border-[color:var(--ui-accent)]/70 hover:bg-[var(--panel-glass-mid)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--ui-accent)]"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="text-sm font-semibold text-[var(--text-1)]">{module.label}</h3>
+                    <span aria-hidden="true" className="text-xs text-[color:var(--ui-accent)] transition group-hover:translate-x-0.5">Abrir →</span>
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--text-3)]">{module.description}</p>
+                  <span className="mt-3 inline-flex rounded-full bg-[color:var(--status-normal)]/10 px-2 py-1 text-[10px] font-semibold text-[color:var(--status-normal)]">Disponível · demonstração</span>
+                </Link>
               ))}
             </div>
           </section>

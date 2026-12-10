@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { Activity, CalendarDays, FileText, LayoutGrid, Map, Network, Tractor, Users } from 'lucide-react';
+import { Activity, CalendarDays, FileText, HardDriveDownload, LayoutGrid, Map, Network, Tractor, Users } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { FieldNodeLogo } from '@/components/FieldNodeLogo';
 import { LogoutButton } from '@/components/LogoutButton';
 
-// `short` é o rótulo usado na barra inferior do mobile, onde 5 itens disputam
-// ~62px de largura cada. `label` continua sendo o texto completo (aria-label e tooltip).
+// `short` é o rótulo usado na barra inferior do mobile, onde os itens disputam
+// espaço horizontal. `label` continua sendo o texto completo (aria-label e tooltip).
 const items = [
   { icon: LayoutGrid, href: '/dashboard',    label: 'Dashboard',  short: 'Início' },
   { icon: Map,         href: '/mapa',         label: 'Mapa',       short: 'Mapa' },
@@ -17,6 +17,7 @@ const items = [
   { icon: Users,       href: '/operarios',    label: 'Operários',  short: 'Equipe' },
   { icon: FileText,    href: '/relatorios',   label: 'Relatórios', short: 'Relatos' },
   { icon: Network,     href: '/frentes',      label: 'Frentes',    short: 'Frentes' },
+  { icon: HardDriveDownload, href: '/mule',   label: 'Data Mule',  short: 'Mule' },
 ] as const;
 
 export function Sidebar() {
@@ -73,7 +74,7 @@ export function Sidebar() {
       {/* ── Mobile bottom nav ── */}
       <nav
         aria-label="Navegação mobile"
-        className="app-nav app-nav--bar fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 flex items-center justify-between gap-1 rounded-[1.5rem] px-2 py-1.5 lg:hidden"
+        className="app-nav app-nav--bar fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 flex items-center justify-between gap-1 overflow-x-auto rounded-[1.5rem] px-2 py-1.5 lg:hidden"
       >
         {items.map(({ icon: Icon, href, label, short }) => {
           const isActive = pathname === href || pathname?.startsWith(`${href}/`) === true;

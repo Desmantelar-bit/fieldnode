@@ -292,7 +292,7 @@ export const telemetryService = {
     const response = await withTimeout((signal) =>
       fetch(url, {
         cache: "no-store",
-        headers: new Headers({ Accept: XLSX_CONTENT_TYPE }),
+        headers: new Headers({ Accept: "*/*" }),
         signal,
       }),
     );
