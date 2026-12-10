@@ -4,11 +4,13 @@ from tempfile import TemporaryDirectory
 
 from django.contrib.auth.models import User
 from django.test import TestCase
+from rest_framework.test import APIRequestFactory, force_authenticate
 
+from api_tcc.api.views_copilot import CopilotView
 from api_tcc.copilot.agent import answer
-from api_tcc.copilot.retriever import Retriever
+from api_tcc.copilot.retriever import Retriever, _tokens
 from api_tcc.copilot.tools import execute
-from api_tcc.models import Machine, Membership, Organization, Proposal
+from api_tcc.models import Decision, Event, Machine, MachineSpec, Membership, Organization, Proposal
 from api_tcc.services.feedback_metrics import build_feedback_curve, calculate_feedback_metric
 from ml.train_priority import prioritize_alerts, train_priority
 
@@ -49,6 +51,86 @@ class S15T12CopilotTest(TestCase):
             self.assertEqual(response["status"], "ANSWERED")
             self.assertIn("PB-001.md", response["answer"])
             self.assertEqual(answer(self.user, "assunto inexistente", retriever=retriever)["status"], "REFUSED")
+            self.assertEqual(
+                answer(self.user, "assunto inexistente", machine=self.machine, retriever=retriever)["status"],
+                "REFUSED",
+            )
+
+    def test_selected_machine_context_and_records_are_scoped(self):
+        own_decision = Decision.objects.create(
+            machine=self.machine,
+            texto="Temperatura elevada observada.",
+            acao_recomendada="Verificar o sensor.",
+            severidade="ATENCAO",
+        )
+        other_decision = Decision.objects.create(
+            machine=self.other_machine,
+            texto="Temperatura crítica observada.",
+            acao_recomendada="Verificar o sensor.",
+            severidade="CRITICO",
+        )
+        MachineSpec.objects.create(
+            machine=self.machine,
+            modelo="Modelo de demonstração",
+            horas_motor="1500.00",
+            origem="simulado",
+        )
+
+        sources = Retriever().search(
+            "temperatura elevada",
+            user=self.user,
+            machine=self.machine,
+        )
+        source_ids = {source.source_id for source in sources}
+
+        self.assertIn(f"DEC-{own_decision.id}", source_ids)
+        self.assertNotIn(f"DEC-{other_decision.id}", source_ids)
+        self.assertIn(f"MACHINE-{self.machine.id}", source_ids)
+        hidden_sources = Retriever().search(
+            "temperatura crítica",
+            user=self.user,
+            machine=self.other_machine,
+        )
+        self.assertNotIn(
+            f"MACHINE-{self.other_machine.id}",
+            {source.source_id for source in hidden_sources},
+        )
+
+    def test_copilot_answers_attention_question_with_selected_machine_event(self):
+        event = Event.objects.create(
+            machine=self.machine,
+            tipo=Event.Tipo.TEMP_ALTA,
+            severidade=Event.Severidade.ATENCAO,
+        )
+        request = APIRequestFactory().post(
+            "/api/copilot/",
+            {"question": "O que merece atenção agora?", "machine_id": self.machine.external_code},
+            format="json",
+        )
+        force_authenticate(request, user=self.user)
+
+        response = CopilotView.as_view()(request)
+
+        self.assertEqual(response.status_code, 200)
+        source_ids = {source["source_id"] for source in response.data["sources"]}
+        self.assertIn(f"MACHINE-{self.machine.id}", source_ids)
+        self.assertIn(f"EVT-{event.id}", source_ids)
+
+    def test_portuguese_accents_match_legacy_terms(self):
+        self.assertEqual(_tokens("manutenção"), _tokens("MANUTENCAO"))
+        self.assertEqual(_tokens("atenção"), _tokens("ATENCAO"))
+
+    def test_copilot_rejects_machine_outside_membership(self):
+        request = APIRequestFactory().post(
+            "/api/copilot/",
+            {"question": "O que merece atenção?", "machine_id": self.other_machine.external_code},
+            format="json",
+        )
+        force_authenticate(request, user=self.user)
+
+        response = CopilotView.as_view()(request)
+
+        self.assertEqual(response.status_code, 404)
 
     def test_proposal_is_pending_and_other_tenant_is_hidden(self):
         result = execute(self.user, "propor_os", {"machine_id": str(self.machine.id), "reason": "inspecionar"}, sources=["DEC-source"])

@@ -17,9 +17,9 @@ def validate_citations(citations, sources, results=()):
     return bool(citations) and set(citations).issubset(allowed)
 
 
-def answer(user, question: str, *, retriever=None, planner=None, provider_manager=None):
+def answer(user, question: str, *, machine=None, retriever=None, planner=None, provider_manager=None):
     retriever = retriever or Retriever()
-    context = retriever.search(question, user=user, k=5)
+    context = retriever.search(question, user=user, machine=machine, k=5)
     if not context:
         return {"status": "REFUSED", "answer": REFUSAL, "provider": "deterministic", "sources": [], "tools": [], "proposals": []}
     calls = planner(question, context) if planner else []
@@ -35,7 +35,7 @@ def answer(user, question: str, *, retriever=None, planner=None, provider_manage
     provider = "deterministic"
     if provider_manager is not None:
         generated = provider_manager.generate(
-            "Responda somente com base nas fontes abaixo e preserve seus identificadores.\n" + text
+            f"Pergunta: {question}\nResponda somente com base nas fontes abaixo e preserve seus identificadores.\n{text}"
         )
         if generated.provider == "template":
             provider = "template"

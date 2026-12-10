@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, Sparkles, Tractor, WifiOff, X } from 'lucide-react';
 import { PrescricaoModal } from '@/components/PrescricaoModal';
+import { CopilotResponseSchema } from '@/schemas/copilot';
 
 type ChatMachine = {
   maquina_id?: string | null;
@@ -31,7 +32,8 @@ export function ChatFAB({ machines }: ChatFABProps) {
   const [selectedMachine, setSelectedMachine] = useState(machineOptions[0]?.maquina_id ?? '');
   const [showPrescription, setShowPrescription] = useState(false);
   const [question, setQuestion] = useState('');
-  const [copilotReply, setCopilotReply] = useState<string | null>(null);
+  const [copilotReply, setCopilotReply] = useState<ReturnType<typeof CopilotResponseSchema.parse> | null>(null);
+  const [copilotError, setCopilotError] = useState<string | null>(null);
   const [copilotLoading, setCopilotLoading] = useState(false);
 
   const fabRef = useRef<HTMLButtonElement>(null);
@@ -82,16 +84,39 @@ export function ChatFAB({ machines }: ChatFABProps) {
     const trimmed = question.trim();
     if (!trimmed || copilotLoading) return;
     setCopilotLoading(true);
+    setCopilotReply(null);
+    setCopilotError(null);
     try {
-      const response = await fetch('/api/copilot/', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ question: trimmed }) });
-      const payload = await response.json();
-      setCopilotReply(response.ok ? payload.answer : payload.detail || 'Não foi possível consultar as fontes autorizadas.');
-    } catch {
-      setCopilotReply('Não foi possível conectar ao copiloto agora.');
+      const response = await fetch('/api/copilot/', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'X-FieldNode-CSRF': '1',
+        },
+        body: JSON.stringify({
+          question: trimmed,
+          ...(selectedMachine ? { machine_id: selectedMachine } : {}),
+        }),
+      });
+      const payload: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        const detail = payload && typeof payload === 'object' && 'detail' in payload
+          && typeof payload.detail === 'string'
+          ? payload.detail
+          : 'Não foi possível consultar as fontes autorizadas.';
+        throw new Error(detail);
+      }
+      const parsed = CopilotResponseSchema.safeParse(payload);
+      if (!parsed.success) throw new Error('A resposta do copiloto está fora do contrato esperado.');
+      setCopilotReply(parsed.data);
+    } catch (error) {
+      setCopilotError(error instanceof Error ? error.message : 'Não foi possível conectar ao copiloto agora.');
     } finally {
       setCopilotLoading(false);
     }
-  }, [copilotLoading, question]);
+  }, [copilotLoading, question, selectedMachine]);
 
   const sugestoes = useMemo(() => machineOptions.slice(0, MAX_SUGESTOES), [machineOptions]);
   const semFrota = machineOptions.length === 0;
@@ -101,7 +126,7 @@ export function ChatFAB({ machines }: ChatFABProps) {
     ? { rotulo: 'Offline', cor: 'var(--status-atencao)', halo: 'var(--glow-amber)' }
     : semFrota
       ? { rotulo: 'Sem frota', cor: 'var(--text-3)', halo: 'transparent' }
-      : { rotulo: 'Conectado', cor: 'var(--status-normal)', halo: 'var(--glow-normal-strong)' };
+      : { rotulo: 'Rede online', cor: 'var(--status-normal)', halo: 'var(--glow-normal-strong)' };
 
   if (!mounted) return null;
 
@@ -175,7 +200,34 @@ export function ChatFAB({ machines }: ChatFABProps) {
                 <textarea id={`${PANEL_ID}-question`} value={question} onChange={(event) => setQuestion(event.target.value)} rows={2} maxLength={2000} placeholder="Ex.: o que merece atenção agora?" className="w-full resize-none rounded-xl bg-[var(--panel-glass-mid)] p-3 text-xs text-[var(--text-1)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--ui-accent)]" />
                 <button type="submit" disabled={!question.trim() || copilotLoading} className="btn-brand min-h-9 rounded-xl px-3 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50">{copilotLoading ? 'Consultando fontes…' : 'Consultar fontes'}</button>
               </form>
-              {copilotReply && <div className="mt-3 whitespace-pre-wrap rounded-xl bg-[var(--panel-glass-mid)] p-3 text-xs leading-relaxed text-[var(--text-2)]" aria-live="polite">{copilotReply}</div>}
+              {copilotError && <p role="alert" className="mt-3 rounded-xl bg-[color:var(--status-critico)]/10 p-3 text-xs text-[color:var(--status-critico)]">{copilotError}</p>}
+              {copilotReply && (
+                <section className="mt-3 rounded-xl bg-[var(--panel-glass-mid)] p-3 text-xs leading-relaxed text-[var(--text-2)]" aria-live="polite">
+                  <p className="font-semibold text-[var(--text-1)]">
+                    {copilotReply.status === 'REFUSED' ? 'Evidência insuficiente' : 'Fontes consultadas'}
+                  </p>
+                  <p className="mt-1 text-[10px] text-[var(--text-3)]">
+                    {copilotReply.provider === 'template'
+                      ? 'Consulta determinística; nenhum provedor generativo está configurado.'
+                      : `Provedor: ${copilotReply.provider}`}
+                  </p>
+                  <p className="mt-2 whitespace-pre-wrap">{copilotReply.answer}</p>
+                  {copilotReply.sources.length > 0 && (
+                    <ul className="mt-3 space-y-2 border-t border-[var(--line)] pt-2">
+                      {copilotReply.sources.map((source) => (
+                        <li key={source.source_id}>
+                          <details>
+                            <summary className="cursor-pointer font-semibold text-[var(--text-1)]">
+                              {source.title} · {source.source_id}
+                            </summary>
+                            <p className="mt-1 whitespace-pre-wrap text-[11px]">{source.text}</p>
+                          </details>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              )}
 
               {offline && (
                 <p className="mt-3 flex items-start gap-2 rounded-xl bg-[color:var(--status-atencao)]/10 p-2.5 text-[11px] leading-relaxed text-[color:var(--status-atencao)]">
@@ -247,8 +299,8 @@ export function ChatFAB({ machines }: ChatFABProps) {
             {/* ── Rodapé fixo: nunca some sob rolagem ─────────────────── */}
             <footer className="chat-footer shrink-0 px-4 py-3 sm:px-5">
               <p className="mb-2 text-[10px] leading-relaxed text-[var(--text-3)]">
-                A resposta vem da prescrição operacional do servidor — não é leitura ao vivo da
-                telemetria.
+                A consulta usa registros autorizados e não substitui telemetria ao vivo. Dados de
+                demonstração permanecem identificados como simulados.
               </p>
               <button
                 type="button"

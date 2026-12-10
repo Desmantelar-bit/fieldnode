@@ -54,7 +54,13 @@ class DecisionActionView(APIView):
         try:
             decision = (
                 Decision.objects
-                .select_related("machine", "event", "decidido_por")
+                .select_related(
+                    "machine",
+                    "machine__modelo",
+                    "machine__colheitadeira__modelo",
+                    "event",
+                    "decidido_por",
+                )
                 .get(id=decision_id)
             )
         except Decision.DoesNotExist:

@@ -55,5 +55,6 @@ class MachineCapabilitiesViewTest(TestCase):
         item = self.machine.capabilities(detailed=True)[0]
         self.assertEqual(item["canonical_parameter"], "engine.coolant_temp")
         self.assertEqual(item["fonte"]["protocol"], "j1939_publico_bancada")
+        self.assertEqual(item["origem"], "simulado")
         self.assertEqual(item["amostras"], 2)
         self.assertEqual(item["taxa_media_por_hora"], 2.0)

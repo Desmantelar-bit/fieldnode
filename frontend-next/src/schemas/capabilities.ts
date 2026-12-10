@@ -11,6 +11,7 @@ export const MachineCapabilitySchema = z.object({
   taxa_media_por_hora: z.number().nullable(),
   ultima_leitura: z.string(),
   qualidade: z.string(),
+  origem: z.enum(['medido', 'calculado', 'estimado', 'simulado']).optional(),
   amostras: z.number().int().nonnegative(),
 });
 

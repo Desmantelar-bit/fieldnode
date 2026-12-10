@@ -1772,6 +1772,7 @@ class Machine(models.Model):
                 "taxa_media_por_hora": round(rate, 4) if rate is not None else None,
                 "ultima_leitura": latest.criado_em,
                 "qualidade": latest.quality,
+                "origem": latest.origem,
                 "amostras": len(items),
             })
         return result

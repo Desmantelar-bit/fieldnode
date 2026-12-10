@@ -6,7 +6,7 @@ from rest_framework.views import APIView
 from api_tcc.copilot.agent import answer
 from api_tcc.copilot.llm_local import ProviderManager
 from api_tcc.models import Proposal, Membership, LabeledWindow
-from api_tcc.permissions import get_machines_for_user
+from api_tcc.permissions import get_machine_for_request, get_machines_for_user
 from api_tcc.services.feedback_metrics import build_feedback_curve, queryset_rows
 
 
@@ -19,8 +19,16 @@ class CopilotView(APIView):
         question = request.data.get("question") if isinstance(request.data, dict) else None
         if not isinstance(question, str) or not question.strip() or len(question) > 2000:
             return Response({"detail": "pergunta inválida"}, status=status.HTTP_400_BAD_REQUEST)
+        machine_id = request.data.get("machine_id") if isinstance(request.data, dict) else None
+        machine = None
+        if machine_id is not None:
+            if not isinstance(machine_id, str) or not machine_id.strip() or len(machine_id) > 100:
+                return Response({"detail": "máquina inválida"}, status=status.HTTP_400_BAD_REQUEST)
+            machine = get_machine_for_request(request, machine_id)
+            if machine is None:
+                return Response({"detail": "máquina não disponível para este usuário"}, status=status.HTTP_404_NOT_FOUND)
         try:
-            return Response(answer(request.user, question, provider_manager=self.provider_manager))
+            return Response(answer(request.user, question, machine=machine, provider_manager=self.provider_manager))
         except ValueError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 

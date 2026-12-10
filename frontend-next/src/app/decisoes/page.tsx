@@ -9,6 +9,7 @@ import { DecisaoSchema, type Decisao } from '@/schemas/decisoes';
 import { ConsequencePanel } from '@/components/ConsequencePanel';
 import { WhyAlert } from '@/components/WhyAlert';
 import { WhatIf } from '@/components/WhatIf';
+import { SimulatedBadge } from '@/components/SimulatedBadge';
 
 const statusLabel: Record<string, string> = {
   PENDENTE: 'Pendente', APROVADA: 'Aprovada', REJEITADA: 'Rejeitada',
@@ -115,7 +116,27 @@ export default function DecisoesPage() {
   };
 
   return <AppShell active="/decisoes" eyebrow="FieldNode / Operação" title="Central de decisões" description="Recomendações, evidências e ações registradas pela operação.">
-    {selected?.contexto_maquina && <section className="mb-4 rounded-xl border border-[var(--line)] p-4" aria-label="Contexto da máquina"><h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-2)]">Contexto da máquina</h2><p className="mt-2 text-sm text-[var(--text-2)]">{selected.contexto_maquina.modelo || 'Modelo não informado'}{selected.contexto_maquina.ano ? ' · ' + selected.contexto_maquina.ano : ''} · Horas acumuladas: {selected.contexto_maquina.horas_motor ?? 'indisponíveis'} · Horas desde a última manutenção: {selected.contexto_maquina.horas_desde_ultima_manutencao ?? 'indisponíveis'}</p></section>}
+    {selected?.contexto_maquina && <section className="mb-4 rounded-xl border border-[var(--line)] p-4" aria-label="Contexto da máquina">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-2)]">Contexto da máquina</h2>
+        {selected.contexto_maquina.origem === 'simulado' ? <SimulatedBadge /> : null}
+      </div>
+      <p className="mt-2 text-sm text-[var(--text-2)]">
+        {selected.contexto_maquina.modelo || 'Modelo não informado'}
+        {selected.contexto_maquina.ano ? ` · ${selected.contexto_maquina.ano}` : ''}
+        {' · Horas acumuladas: '}
+        {selected.contexto_maquina.horas_motor == null ? 'indisponíveis' : selected.contexto_maquina.horas_motor.toLocaleString('pt-BR')}
+        {' · Horas desde a última manutenção: '}
+        {selected.contexto_maquina.horas_desde_ultima_manutencao == null ? 'indisponíveis' : selected.contexto_maquina.horas_desde_ultima_manutencao.toLocaleString('pt-BR')}
+      </p>
+      {selected.contexto_maquina.ultima_manutencao && (
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--text-3)]">
+          Última manutenção: {selected.contexto_maquina.ultima_manutencao.data} · {selected.contexto_maquina.ultima_manutencao.tipo}
+          {selected.contexto_maquina.ultima_manutencao.horas_motor == null ? '' : ` · ${selected.contexto_maquina.ultima_manutencao.horas_motor.toLocaleString('pt-BR')} h`}
+          {selected.contexto_maquina.ultima_manutencao.origem === 'simulado' ? <SimulatedBadge /> : null}
+        </p>
+      )}
+    </section>}
     {loading ? <LoadingState mensagem="Carregando decisões..." /> : error && !items.length ? <ErrorState title="Central indisponível" message={error} /> : !items.length ? <EmptyState title="Fila vazia" message="Não há decisões para as máquinas disponíveis." /> :
       <div className="grid gap-5 lg:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.4fr)]">
         <section aria-label="Fila de decisões" className="space-y-3">

@@ -499,16 +499,23 @@ class DecisionSerializer(serializers.ModelSerializer):
         since_last = None
         if current_hours is not None and latest and latest.horas_motor is not None and current_hours >= latest.horas_motor:
             since_last = current_hours - latest.horas_motor
+        model_name = spec.modelo if spec and spec.modelo else None
+        if not model_name and obj.machine.modelo_id:
+            model_name = obj.machine.modelo.nome
+        if not model_name and obj.machine.colheitadeira_id and obj.machine.colheitadeira.modelo_id:
+            model_name = obj.machine.colheitadeira.modelo.nome
         return {
-            "modelo": spec.modelo if spec and spec.modelo else (obj.machine.modelo.nome if obj.machine.modelo_id else None),
+            "modelo": model_name,
             "ano": spec.ano if spec else None,
             "horas_motor": current_hours,
             "horas_desde_ultima_manutencao": since_last,
+            "origem": spec.origem or None if spec else None,
             "ultima_manutencao": None if latest is None else {
                 "data": latest.data,
                 "tipo": latest.tipo,
                 "horas_motor": latest.horas_motor,
                 "pecas": latest.pecas if latest.pecas else None,
+                "origem": latest.origem or None,
             },
         }
 

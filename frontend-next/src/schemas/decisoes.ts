@@ -33,8 +33,10 @@ export const DecisaoSchema = z.object({
     ano: z.number().int().nullable(),
     horas_motor: z.number().nullable(),
     horas_desde_ultima_manutencao: z.number().nullable(),
+    origem: z.string().nullable().optional(),
     ultima_manutencao: z.object({
       data: z.string(), tipo: z.string(), horas_motor: z.number().nullable(), pecas: z.unknown().nullable(),
+      origem: z.string().nullable().optional(),
     }).nullable(),
   }).optional(),
   detalhes: z.record(z.string(), z.unknown()).default({}),

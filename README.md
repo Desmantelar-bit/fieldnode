@@ -62,6 +62,18 @@ Confira `http://127.0.0.1:8000/api/health/`, `http://127.0.0.1:8000/swagger/` e 
 docker compose exec web python manage.py popular_tudo --username <usuario-cadastrado>
 ```
 
+Para uma gravação de pitch, o comando abaixo prepara horímetros e manutenções sintéticas
+para `COLH-01`–`COLH-10` da organização `Demo` e envia telemetria pelo serviço real de
+ingestão, sempre marcada como simulada:
+
+```bash
+docker compose exec web python manage.py prepare_pitch_demo
+docker compose exec web python manage.py prepare_pitch_demo --stream --interval 5
+```
+
+O primeiro comando gera um ciclo e termina; `--stream` continua até Ctrl+C. Isso não
+representa sensores físicos nem deve ser apresentado como telemetria real.
+
 ## Demonstração e evidências
 
 - [`docs/ROTEIRO_DEMO_BANCA.md`](docs/ROTEIRO_DEMO_BANCA.md): sequência, preflight, fallback e registro de ensaios.

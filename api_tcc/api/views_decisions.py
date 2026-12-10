@@ -53,7 +53,13 @@ class DecisionListView(APIView):
             accessible_machines = get_machines_for_request(request)
             qs = Decision.objects.filter(machine__in=accessible_machines)
 
-        qs = qs.select_related("machine", "event", "decidido_por").order_by("-criado_em")
+        qs = qs.select_related(
+            "machine",
+            "machine__modelo",
+            "machine__colheitadeira__modelo",
+            "event",
+            "decidido_por",
+        ).order_by("-criado_em")
 
         filtro_status = request.query_params.get("status")
         if filtro_status:

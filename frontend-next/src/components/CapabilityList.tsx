@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { telemetryService } from '@/services/telemetryService';
 import type { MachineCapability } from '@/schemas/capabilities';
+import { SimulatedBadge } from '@/components/SimulatedBadge';
 
 export function CapabilityList({ machineId }: { machineId: string }) {
   const [items, setItems] = useState<MachineCapability[]>([]);
@@ -39,6 +40,7 @@ export function CapabilityList({ machineId }: { machineId: string }) {
               <p className="truncate text-sm font-semibold text-[var(--text-1)]">{item.canonical_parameter}</p>
               <span className="text-[10px] text-[var(--text-3)]">{item.unidade ?? 'unidade não informada'}</span>
             </div>
+            {item.origem === 'simulado' ? <div className="mt-2"><SimulatedBadge /></div> : null}
             <p className="mt-1 text-[11px] text-[var(--text-2)]">{item.fonte.protocol} · {item.qualidade}</p>
             <p className="mt-1 text-[10px] text-[var(--text-3)]">{item.taxa_media_por_hora == null ? 'taxa insuficiente para estimar' : `${item.taxa_media_por_hora}/h`} · {item.amostras} amostras</p>
           </div>

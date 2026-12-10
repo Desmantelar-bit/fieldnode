@@ -37,8 +37,9 @@ Antes da apresentacao:
 1. Configurar o hotspot dedicado e anotar SSID, canal fixo e senha fora do roteiro publico.
 2. Configurar `.env` sem exibir segredos. `DEMO_MODE=True` limita leituras anonimas a maquinas marcadas como demo; nao substitui autenticacao.
 3. Subir o ambiente com `make gateway-up` ou `docker compose up -d --build`, seguido de migrations.
-4. Rodar `scripts/preflight.sh` e guardar a saida do dia. Para testar o endereco previsto, configurar `FIELDNODE_PREFLIGHT_LOCAL_URL=https://fieldnode.local` e `FIELDNODE_PREFLIGHT_LOCAL_HOSTNAME=fieldnode.local` somente quando S13-T12 estiver implementado.
-5. Confirmar que o video de fallback existe, abre no equipamento e tem data, arquivo e escopo registrados.
+4. Se a apresentacao usar a frota sintética, executar `docker compose exec web python manage.py prepare_pitch_demo --stream --interval 5`. O comando atua somente sobre `COLH-01`–`COLH-10` da organização `Demo`, usa a ingestão real e identifica as leituras e os registros cadastrais como `simulado`. Interromper com Ctrl+C ao terminar; não descrever a simulação como sensor físico ou telemetria real.
+5. Rodar `scripts/preflight.sh` e guardar a saida do dia. Para testar o endereco previsto, configurar `FIELDNODE_PREFLIGHT_LOCAL_URL=https://fieldnode.local` e `FIELDNODE_PREFLIGHT_LOCAL_HOSTNAME=fieldnode.local` somente quando S13-T12 estiver implementado.
+6. Confirmar que o video de fallback existe, abre no equipamento e tem data, arquivo e escopo registrados.
 
 O preflight distingue `OK`, `WARN` e `FAIL`. `WARN` nao e prova de HTTPS, hostname, uplink ou sincronizacao. No checkout atual, HTTPS local/`fieldnode.local`, hotspot, corte de WAN preservando LAN e video ainda estao **NAO VERIFICADOS**.
 
