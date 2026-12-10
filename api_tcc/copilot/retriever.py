@@ -35,8 +35,15 @@ class Retriever:
     def _playbooks(self) -> Iterable[Source]:
         if not self.playbook_root.exists():
             return []
-        return [Source(f"PB-{path.name}", "playbook", path.stem, path.read_text(encoding="utf-8", errors="replace"))
-                for path in sorted(self.playbook_root.rglob("*")) if path.is_file() and path.suffix.lower() in {".md", ".txt", ".yml", ".yaml"}]
+        sources = []
+        for path in sorted(self.playbook_root.rglob("*")):
+            if not path.is_file() or path.suffix.lower() not in {".md", ".txt", ".yml", ".yaml"}:
+                continue
+            text = path.read_text(encoding="utf-8", errors="replace")
+            if re.search(r"(?mi)^\s*status\s*:\s*['\"]?(?:rascunho|draft)\b", text):
+                continue
+            sources.append(Source(f"PB-{path.name}", "playbook", path.stem, text))
+        return sources
 
     def _records(self, user, machine=None) -> Iterable[Source]:
         machines = get_machines_for_user(user)
@@ -112,7 +119,7 @@ class Retriever:
                     "event",
                     f"Evento {machine.external_code} · {event.tipo}",
                     (
-                        f"Evento aberto; tipo {event.tipo}; severidade {event.severidade}; "
+                        f"Evento aberto; atenção operacional; tipo {event.tipo}; severidade {event.severidade}; "
                         f"prioridade {event.priority_score if event.priority_score is not None else 'não calculada'}; "
                         f"qualidade da evidência {event.evidence_quality}; requer verificação "
                         f"{'sim' if event.needs_verification else 'não'}; event_time "

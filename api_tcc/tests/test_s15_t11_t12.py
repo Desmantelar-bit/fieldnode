@@ -56,6 +56,23 @@ class S15T12CopilotTest(TestCase):
                 "REFUSED",
             )
 
+    def test_draft_playbooks_are_not_retrieved_as_operational_sources(self):
+        with TemporaryDirectory() as folder:
+            Path(folder, "draft.yml").write_text(
+                "status: rascunho\nprocedimento: temperatura atenção\n",
+                encoding="utf-8",
+            )
+            Path(folder, "approved.md").write_text(
+                "Temperatura atenção: verificar a fonte de dados antes de agir.",
+                encoding="utf-8",
+            )
+            sources = Retriever(folder).search(
+                "temperatura atenção",
+                user=self.user,
+            )
+
+        self.assertEqual([source.source_id for source in sources], ["PB-approved.md"])
+
     def test_selected_machine_context_and_records_are_scoped(self):
         own_decision = Decision.objects.create(
             machine=self.machine,
@@ -100,7 +117,12 @@ class S15T12CopilotTest(TestCase):
         event = Event.objects.create(
             machine=self.machine,
             tipo=Event.Tipo.TEMP_ALTA,
-            severidade=Event.Severidade.ATENCAO,
+            severidade=Event.Severidade.CRITICO,
+        )
+        other_event = Event.objects.create(
+            machine=self.other_machine,
+            tipo=Event.Tipo.TEMP_ALTA,
+            severidade=Event.Severidade.CRITICO,
         )
         request = APIRequestFactory().post(
             "/api/copilot/",
@@ -115,6 +137,7 @@ class S15T12CopilotTest(TestCase):
         source_ids = {source["source_id"] for source in response.data["sources"]}
         self.assertIn(f"MACHINE-{self.machine.id}", source_ids)
         self.assertIn(f"EVT-{event.id}", source_ids)
+        self.assertNotIn(f"EVT-{other_event.id}", source_ids)
 
     def test_portuguese_accents_match_legacy_terms(self):
         self.assertEqual(_tokens("manutenção"), _tokens("MANUTENCAO"))

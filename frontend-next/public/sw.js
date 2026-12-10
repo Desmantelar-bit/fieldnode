@@ -4,7 +4,7 @@ const TILE_CACHE = 'fieldnode-map-tiles-v1';
 const TELEMETRY_SYNC_TAG = 'fieldnode-telemetria-sync';
 const ACTION_SYNC_TAG = 'fieldnode-actions-sync';
 const DB_NAME = 'fieldnode-offline';
-const DB_VERSION = 3;
+const DB_VERSION = 5;
 const TELEMETRY_STORE = 'telemetria-pendente';
 const ACTION_STORE = 'actions';
 const RECENT_STORE = 'dados-recentes';
@@ -501,6 +501,9 @@ function openDb() {
       }
       if (!db.objectStoreNames.contains(ACTION_STORE)) db.createObjectStore(ACTION_STORE, { keyPath: 'localId' });
       if (!db.objectStoreNames.contains(RECENT_STORE)) db.createObjectStore(RECENT_STORE, { keyPath: 'url' });
+      if (!db.objectStoreNames.contains('mule-messages')) db.createObjectStore('mule-messages', { keyPath: 'localId' });
+      if (!db.objectStoreNames.contains('mule-fragments')) db.createObjectStore('mule-fragments', { keyPath: 'fragmentKey' });
+      if (!db.objectStoreNames.contains('checklist-runs')) db.createObjectStore('checklist-runs', { keyPath: 'localId' });
       const cursorRequest = request.transaction.objectStore(TELEMETRY_STORE).openCursor();
       cursorRequest.onsuccess = () => {
         const cursor = cursorRequest.result;
